@@ -391,7 +391,7 @@ html.nx-ai-active > body > .page { visibility:hidden; }
 .nx-ai-model-trigger { display:flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:6px 10px;border:0;border-radius:17px;background:transparent;color:light-dark(#606168,var(--ink));font:500 12px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;cursor:pointer; }
 .nx-ai-model-trigger:disabled { opacity:.45;cursor:default; }
 .nx-ai-model .nx-ai-model-trigger svg { position:static;width:12px;height:12px; }
-.nx-ai-model-menu { position:absolute;bottom:calc(100% + 12px);right:0;z-index:10;width:204px;padding:6px;border:1px solid light-dark(#e9e9ec,transparent);border-radius:18px;background:light-dark(#ffffffb8,rgba(36,32,39,.46));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 5px 16px #00000008,0 16px 48px #00000010; }
+.nx-ai-model-menu { position:absolute;bottom:calc(100% + 12px);right:0;z-index:10;width:204px;padding:6px;isolation:isolate;border-radius:18px;background:transparent; }
 .nx-ai-model-menu[hidden] { display:none; }
 .nx-ai-model-menu button { display:flex;align-items:center;justify-content:space-between;width:100%;min-height:58px;padding:10px 12px;border:0;border-radius:12px;background:transparent;color:light-dark(#51535a,var(--ink));text-align:left;font:inherit;cursor:pointer; }
 .nx-ai-model-menu strong { display:block;font-size:13px;font-weight:500; }

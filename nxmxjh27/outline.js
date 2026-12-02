@@ -163,6 +163,7 @@ if (articleToc) {
   const tools = document.querySelector('.worklist-tools');
   const title = document.querySelector('.worklist-title');
   const button = title.querySelector('.article-toc-toggle');
+  button.prepend(tools.querySelector(':scope > .nx-glass').cloneNode(false));
   const outline = document.querySelector('.article-toc');
   const content = outline.querySelector('.worklist-outline-content');
   const mobile = matchMedia('(max-width:640px)');

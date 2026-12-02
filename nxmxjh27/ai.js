@@ -9,7 +9,9 @@
   toggle.setAttribute('aria-haspopup', 'dialog');
   toggle.setAttribute('aria-controls', 'nx-ai');
   toggle.setAttribute('aria-expanded', 'false');
+  const glass = toggle.querySelector('.nx-glass');
   toggle.innerHTML = `<span class="nx-ai-open-icon" aria-hidden="true">${star('nx-entry-gradient')}</span><span class="nx-ai-close-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></span>`;
+  toggle.prepend(glass);
   const anchor = document.createComment('nanxing-ai-entry');
   const entrySpace = document.createElement('span');
   entrySpace.className = 'nx-ai-entry-space';
@@ -53,6 +55,7 @@
   thinkButton.addEventListener('click',()=>toggleOption(thinkButton));
   searchButton.addEventListener('click',()=>toggleOption(searchButton));
   const modelMenu=toolbar.querySelector('.nx-ai-model-menu');
+  modelMenu.prepend(glass.cloneNode(false));
   let modelMenuOpen=false,modelMenuAnimation=null;
   function setModelMenu(open){
     if(modelMenuOpen===open)return;

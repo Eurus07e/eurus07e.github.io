@@ -26,7 +26,7 @@
   const reducedMotion=matchMedia('(prefers-reduced-motion:reduce)');
   const expanded=()=>trigger?.getAttribute('aria-expanded')==='true';
   const controls=panel.querySelector('.settings-content');
-  const glass=panel.querySelector('.settings-glass');
+  const glass=panel.querySelector('.nx-glass');
   let panelMotion=[];
   function open(show){
     if(!trigger || show===expanded())return;
