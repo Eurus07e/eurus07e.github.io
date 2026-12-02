@@ -141,7 +141,6 @@ html.nx-ai-active > body > .page { visibility:hidden; }
 .nx-ai-message-body :is(ul,ol) { padding-left:1.45em; margin:10px 0 16px; }
 .nx-ai-message-body li { margin:5px 0; }
 .nx-ai-message-body a { color:var(--link); text-decoration:none; overflow-wrap:anywhere; }
-.nx-ai-message-body a:hover { text-decoration:underline; }
 .nx-ai-message-body blockquote { margin:16px 0; padding:0 0 0 16px; border-left:2px solid light-dark(#d6cbe4,var(--line)); color:var(--muted); }
 .nx-ai-message-body table { display:block; max-width:100%; overflow-x:auto; border-collapse:collapse; font-size:14px; margin:16px 0; }
 .nx-ai-message-body :is(th,td) { padding:9px 13px; border:1px solid light-dark(#e6e2ec,var(--line)); text-align:left; min-width:90px; }
@@ -157,7 +156,6 @@ html.nx-ai-active > body > .page { visibility:hidden; }
 .nx-ai-copy.is-copied .nx-ai-copy-check { display:block; }
 .nx-ai-error { display:flex;align-items:center;gap:12px;margin-top:10px;color:var(--muted);font-size:12px; }
 .nx-ai-retry { padding:2px 0;border:0;background:none;color:var(--link);cursor:pointer;font:inherit; }
-.nx-ai-retry:hover { text-decoration:underline; }
 .nx-ai-message.is-pending .nx-ai-message-body::after { content:'';display:block;width:7px;height:7px;margin:12px 0;border-radius:50%;background:light-dark(#a48bbd,var(--link));animation:nx-ai-pulse 1.2s ease-in-out infinite; }
 .nx-ai-send.is-generating { background:light-dark(#594b67,var(--link)); }
 @keyframes nx-ai-pulse { 50% { opacity:.3; transform:scale(.8); } }
