@@ -349,9 +349,7 @@ html{scroll-padding-top:calc(var(--nav-height) + 10px + env(safe-area-inset-top)
 }
 .nx-glass::after{
  /* Inset lights follow the normal of the contour. Long straight edges stay uniform. */
- --ray-x:var(--glass-ray-x,.7px);--ray-y:var(--glass-ray-y,1px);
- box-shadow:inset var(--ray-x) var(--ray-y) 1px var(--glass-glint),
-   inset calc(-1 * var(--ray-x)) calc(-1 * var(--ray-y)) 1.4px var(--glass-return);
+ box-shadow:inset .7px 1px 1px var(--glass-glint),inset -.7px -1px 1.4px var(--glass-return);
 }
 :root{
  --glass-fill:rgba(255,255,255,.12);--glass-wash:rgba(251,251,255,.34);
@@ -370,7 +368,6 @@ html{scroll-padding-top:calc(var(--nav-height) + 10px + env(safe-area-inset-top)
  background-image:radial-gradient(ellipse at var(--glass-x) var(--glass-y),var(--glass-glow,transparent),transparent 68%);
  transition:scale .38s cubic-bezier(.2,1.55,.44,1);
 }
-.nx-glass.is-lit{--glass-glow:rgba(255,255,255,.14)}
 .nx-glass.is-pressed{scale:.965 .94;--glass-glow:rgba(255,255,255,.32);transition:scale 90ms ease-out}
 @media(min-width:641px){
  .member-nav .settings-trigger{position:relative}

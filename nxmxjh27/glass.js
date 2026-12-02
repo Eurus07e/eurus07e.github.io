@@ -63,6 +63,7 @@
   // WebKit and Gecko accept the URL syntax even on versions that don't paint a
   // backdrop displacement. In those engines, displace the visible reader blocks.
   const nativeLens = CSS.supports('selector(::-webkit-scrollbar)') && !CSS.supports('font: -apple-system-body');
+  const mobile = matchMedia('(max-width:640px), (pointer:coarse)');
   const reader = document.querySelector('body > .page');
   const bar = document.querySelector('.topbar');
   const dialog = document.getElementById('nx-ai');
@@ -147,9 +148,10 @@
     }
   }
   function schedule() {
-    if (!nativeLens && !pending) pending = requestAnimationFrame(syncSources);
+    if (!nativeLens && !mobile.matches && !pending) pending = requestAnimationFrame(syncSources);
   }
-  if (!nativeLens && reader && window.IntersectionObserver) {
+  function observeDesktopSources() {
+    if (nativeLens || mobile.matches || !reader || !window.IntersectionObserver) return;
     // Keep the filter raster bounded, even for a long WorkList. No copied DOM,
     // screenshots, continual animation loop or layout scan of the entire article.
     const candidates = reader.querySelectorAll('.member-title,.article-header,.article-body > :not(table,ul,ol),.article-body li,.article-body tr,.resource-row,.file-group > h2,.home-section > h2,.member-footer,.settings-content');
@@ -174,6 +176,16 @@
     changes.observe(bar, {attributes:true, subtree:true, attributeFilter:['inert','open','hidden','aria-expanded']});
     if (dialog) changes.observe(dialog, {attributes:true, subtree:true, attributeFilter:['open','hidden','aria-expanded']});
     document.fonts?.ready.then(schedule);
+    return () => {
+      visible.disconnect();
+      changes.disconnect();
+      document.removeEventListener('scroll', schedule, true);
+      window.removeEventListener('resize', schedule);
+      cancelAnimationFrame(pending);
+      pending = 0;
+      nearby.clear();
+      for (const node of sourceFilters.keys()) releaseSource(node);
+    };
   }
 
   function measure(layer) {
@@ -183,11 +195,14 @@
     const depth = Number(style.getPropertyValue('--glass-depth'));
     const blur = parseFloat(style.getPropertyValue('--glass-blur'));
     const old = lenses.get(layer);
-    if (!reduced.matches && old && old.width === width && old.height === height && old.radius === radius && old.depth === depth) return;
+    if (!reduced.matches && old && old.width === width && old.height === height && old.radius === radius && old.depth === depth && old.mobile === mobile.matches) return;
     old?.filter?.remove();
     lenses.delete(layer);
     layer.style.removeProperty('--glass-lens');
     layer.classList.remove('has-optics');
+    // On touch screens the compositor samples the current frame. Never attach a
+    // delayed filter to scrolling text. Large menus use the built-in blur directly.
+    if (mobile.matches && (!nativeLens || depth > 7)) return;
     if (width && height && radius && depth && !reduced.matches) {
       const url = bevelMap(width, height, radius, depth);
       if (url) {
@@ -196,69 +211,54 @@
         if (nativeLens) {
           filter = svg('filter', {id, x:'0', y:'0', width:'100%', height:'100%', 'color-interpolation-filters':'sRGB'});
           filter.append(svg('feImage', {href:url, x:'0', y:'0', width, height, preserveAspectRatio:'none', result:'field'}));
-          optics(filter, 22, blur);
+          if (mobile.matches) {
+            filter.append(svg('feDisplacementMap', {in:'SourceGraphic', in2:'field', scale:22, xChannelSelector:'R', yChannelSelector:'G'}));
+          } else {
+            optics(filter, 22, blur);
+          }
           defs.append(filter);
           layer.style.setProperty('--glass-lens', 'url("#' + id + '")');
         }
-        if (nativeLens || (window.IntersectionObserver && (bar.contains(layer) || dialog?.contains(layer)))) layer.classList.add('has-optics');
-        lenses.set(layer, {id, url, width, height, radius, depth, blur, filter});
+        if (!mobile.matches && (nativeLens || (window.IntersectionObserver && (bar.contains(layer) || dialog?.contains(layer))))) layer.classList.add('has-optics');
+        lenses.set(layer, {id, url, width, height, radius, depth, blur, filter, mobile:mobile.matches});
       }
     }
     schedule();
   }
+  let stopObserving = observeDesktopSources();
+  mobile.addEventListener('change', () => {
+    stopObserving?.();
+    stopObserving = observeDesktopSources();
+    materials.forEach(measure);
+  });
   const size = new ResizeObserver(entries => entries.forEach(({target}) => measure(target)));
   for (const layer of materials) size.observe(layer);
   reduced.addEventListener('change', () => materials.forEach(measure));
 
-  let lit, pressed, frame = 0, x = 0, y = 0;
+  let pressed;
   function controlAt(target) {
     const host = target.closest('.nav-controls,.worklist-tools,.settings-trigger,.nx-ai-toggle,.article-toc-toggle');
     if (!host || target.closest('.nav-items a') && matchMedia('(max-width:640px)').matches ||
         target.closest('#preferences-panel,.article-toc')) return null;
     const layer = host.querySelector(':scope > .nx-glass');
-    if (layer && lenses.has(layer)) return layer;
+    if (layer?.offsetWidth) return layer;
     return host.closest('.worklist-tools')?.querySelector(':scope > .nx-glass');
-  }
-  function highlight() {
-    frame = 0;
-    if (!lit) return;
-    const box = lit.getBoundingClientRect();
-    const u = (x - box.left) / box.width, v = (y - box.top) / box.height;
-    lit.style.setProperty('--glass-x', (100 * u).toFixed(1) + '%');
-    lit.style.setProperty('--glass-y', (100 * v).toFixed(1) + '%');
-    // Move the light across the bevel without concentrating it halfway along a straight edge.
-    const angle = Math.atan2(v - .5, u - .5);
-    lit.style.setProperty('--glass-ray-x', (-Math.cos(angle)).toFixed(2) + 'px');
-    lit.style.setProperty('--glass-ray-y', (-Math.sin(angle)).toFixed(2) + 'px');
-  }
-  function light(layer) {
-    if (lit !== layer) {
-      lit?.classList.remove('is-lit');
-      lit?.style.removeProperty('--glass-ray-x');
-      lit?.style.removeProperty('--glass-ray-y');
-      lit = layer;
-      lit?.classList.add('is-lit');
-    }
-  }
-  function track(event) {
-    if (still.matches || reduced.matches || !event.isPrimary) return;
-    light(controlAt(event.target));
-    x = event.clientX; y = event.clientY;
-    if (lit && !frame) frame = requestAnimationFrame(highlight);
   }
   function release() {
     pressed?.classList.remove('is-pressed');
     pressed = null;
-    light(null);
   }
-  document.addEventListener('pointermove', track, {passive:true});
   document.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0) return;
-    track(event);
-    pressed = lit;
-    pressed?.classList.add('is-pressed');
+    if (!event.isPrimary || event.button !== 0 || still.matches || reduced.matches) return;
+    pressed = controlAt(event.target);
+    if (!pressed) return;
+    const box = pressed.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width;
+    const y = (event.clientY - box.top) / box.height;
+    pressed.style.setProperty('--glass-x', (100 * x).toFixed(1) + '%');
+    pressed.style.setProperty('--glass-y', (100 * y).toFixed(1) + '%');
+    pressed.classList.add('is-pressed');
   }, {passive:true});
-  document.addEventListener('pointerout', event => { if (!event.relatedTarget) light(null); });
   window.addEventListener('pointerup', release);
   window.addEventListener('pointercancel', release);
   window.addEventListener('blur', release);
