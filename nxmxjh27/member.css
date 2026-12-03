@@ -350,13 +350,15 @@ body:is(.member-home,.member-reading) a:hover{text-decoration:none}
 }
 .nx-glass::after{
  /* Inset lights follow the normal of the contour. Long straight edges stay uniform. */
- box-shadow:inset .7px 1px 1px var(--glass-glint),inset -.7px -1px 1.4px var(--glass-return);
+ box-shadow:inset 1px .25px 1.5px var(--glass-glint),inset -1px -.25px 1.5px var(--glass-return);
 }
 :root{
  --glass-fill:rgba(255,255,255,.12);--glass-wash:rgba(251,251,255,.34);
- --glass-glint:rgba(255,255,255,.98);--glass-return:rgba(88,96,114,.26);
+ --glass-glint:rgba(255,255,255,.48);--glass-return:rgba(88,96,114,.17);
  --glass-blur:2.2px;--glass-depth:7;
- --glass-shadow:inset 0 0 0 1px #45536c38,inset 0 1.5px 2px #fffffff0,inset 0 -2px 3px #78869b3b,0 2px 3px -1px #1b29422b,0 6px 16px -6px #26344651;
+ --glass-rim:#45536c23;--glass-ambient:#2634462e;
+ --glass-shadow:inset 0 0 0 1px var(--glass-rim),
+   -3px .5px 7px -3px var(--glass-ambient),3px .5px 7px -3px var(--glass-ambient);
  --glass-panel-wash:rgba(250,249,253,.61);
 }
 :is(#preferences-panel,.nx-ai-model-menu,.worklist-tools .article-toc)>.nx-glass{
@@ -489,8 +491,8 @@ body:is(.member-home,.member-reading) a:hover{text-decoration:none}
   --tint:color-mix(in srgb,var(--link) 12%,var(--canvas));
   --glass-fill:rgba(34,33,40,.18);--glass-wash:rgba(39,37,45,.42);
   --glass-panel-wash:rgba(39,37,45,.74);
-  --glass-glint:rgba(250,246,255,.52);--glass-return:rgba(0,0,0,.62);
-  --glass-shadow:inset 0 0 0 1px #e8e3f21a,inset 0 -1.5px 2.5px #07060c50,0 1px 3px #0005,0 4px 12px -4px #0007;
+  --glass-glint:rgba(250,246,255,.29);--glass-return:rgba(0,0,0,.35);
+  --glass-rim:#e8e3f216;--glass-ambient:#0005;
  }
  :root[data-color="ink"]{
   --ink:#dfdfe1; --heading:#f4f4f5; --muted:#b4b4ba; --link:#d1d1d5; --link-hover:#fff;
