@@ -96,10 +96,11 @@ if (articleToc) {
 
   function updateOutline() {
     frame = 0;
-    if (!desktopOutline.matches) return;
+    const mobilePanel = articleToc.closest('.reader-tools');
+    if (!desktopOutline.matches && !(mobilePanel && articleToc.open)) return;
 
     // Account for the title area before the rail sticks, and for short windows.
-    if (articleToc.open && !outlineAnimation) {
+    if (desktopOutline.matches && articleToc.open && !outlineAnimation) {
       // The rail can move above the viewport near the article's end. Never let
       // that increase its height beyond the space available at its sticky top.
       const listTop = Math.max(68, list.getBoundingClientRect().top);
@@ -121,7 +122,7 @@ if (articleToc) {
 
     // Follow reading progress inside the outline without moving the article.
     // Leave it alone while someone is browsing or using the keyboard in it.
-    if (articleToc.open && !outlineAnimation && !articleToc.matches(':hover') && !articleToc.contains(document.activeElement)) {
+    if (articleToc.open && !outlineAnimation && (mobilePanel || (!articleToc.matches(':hover') && !articleToc.contains(document.activeElement)))) {
       const viewport = list.getBoundingClientRect();
       const target = activeLink.getBoundingClientRect();
       if (target.top < viewport.top || target.bottom > viewport.bottom) {

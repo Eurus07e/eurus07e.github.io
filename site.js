@@ -131,10 +131,11 @@ if (articleToc) {
 
   function updateOutline() {
     frame = 0;
-    if (!desktopOutline.matches) return;
+    const mobilePanel = articleToc.closest('.reader-tools');
+    if (!desktopOutline.matches && !(mobilePanel && articleToc.open)) return;
 
     // Account for the title area before the rail sticks, and for short windows.
-    if (articleToc.open && !outlineAnimation) {
+    if (desktopOutline.matches && articleToc.open && !outlineAnimation) {
       // The rail can move above the viewport near the article's end. Never let
       // that increase its height beyond the space available at its sticky top.
       const listTop = Math.max(68, list.getBoundingClientRect().top);
@@ -156,7 +157,7 @@ if (articleToc) {
 
     // Follow reading progress inside the outline without moving the article.
     // Leave it alone while someone is browsing or using the keyboard in it.
-    if (articleToc.open && !outlineAnimation && !articleToc.matches(':hover') && !articleToc.contains(document.activeElement)) {
+    if (articleToc.open && !outlineAnimation && (mobilePanel || (!articleToc.matches(':hover') && !articleToc.contains(document.activeElement)))) {
       const viewport = list.getBoundingClientRect();
       const target = activeLink.getBoundingClientRect();
       if (target.top < viewport.top || target.bottom > viewport.bottom) {
@@ -271,3 +272,96 @@ if (filterButtons.length && resultCount) {
     updateResults();
   });
 }
+
+// The find button is installed by the deferred article-search script.
+document.addEventListener('DOMContentLoaded', () => {
+  const back = document.querySelector('.article-main > .back-link');
+  if (!back) return;
+  const main = back.parentElement;
+  const find = main.querySelector('.article-find-toggle');
+  const search = document.getElementById('articleFind');
+  if (search) main.querySelector('article').before(search);
+  const outline = main.querySelector('.article-toc-toggle');
+  const compact = matchMedia('(max-width: 1199px)');
+  const icon = outline?.querySelector('svg');
+  const originalIcon = icon?.innerHTML;
+  const tools = document.createElement('div');
+  tools.className = 'reader-tools';
+  const actions = document.createElement('div');
+  actions.className = 'reader-actions';
+  const controls = [back, find, outline, articleToc].filter(Boolean);
+  const markers = controls.map(node => {
+    const marker = document.createComment('reader control');
+    node.before(marker);
+    return marker;
+  });
+  function position() {
+    if (!tools.isConnected) return;
+    const box = tools.getBoundingClientRect();
+    tools.classList.toggle('is-stuck', box.top <= parseFloat(getComputedStyle(tools).top) + 0.5);
+    if (articleToc) tools.style.setProperty('--reader-y', box.top + 'px');
+  }
+  function layout() {
+    if (articleToc) articleToc.open = false;
+    if (!compact.matches) {
+      if (icon) icon.innerHTML = originalIcon;
+      controls.forEach((node, i) => markers[i].after(node));
+      tools.remove();
+      return;
+    }
+    markers[0].after(tools);
+    tools.append(back, actions);
+    if (outline) {
+      icon.innerHTML = '<path d="M9 6h11M9 12h11M9 18h11"/><g fill="currentColor" stroke="none"><circle cx="4" cy="6" r="1.45"/><circle cx="4" cy="12" r="1.45"/><circle cx="4" cy="18" r="1.45"/></g>';
+      actions.append(outline);
+    }
+    if (find) actions.append(find);
+    if (articleToc) tools.append(articleToc);
+    position();
+  }
+  layout();
+  compact.addEventListener('change', layout);
+  window.addEventListener('scroll', position, {passive:true});
+  window.addEventListener('resize', position);
+  if (!articleToc) return;
+  outline.addEventListener('click', () => {
+    if (tools.isConnected && search && !search.hidden) {
+      search.querySelector('[data-action="close"]').click();
+      outline.focus({preventScroll:true});
+    }
+  }, true);
+  articleToc.addEventListener('toggle', position);
+  function dismiss() {
+    if (tools.isConnected && articleToc.open) articleToc.open = false;
+  }
+  document.addEventListener('click', event => {
+    if (!articleToc.contains(event.target) && !outline.contains(event.target)) dismiss();
+  });
+  document.addEventListener('focusin', event => {
+    if (!tools.contains(event.target)) dismiss();
+  });
+  articleToc.addEventListener('click', event => {
+    if (event.target.closest('a')) dismiss();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && tools.isConnected && articleToc.open) {
+      dismiss();
+      outline.focus({preventScroll:true});
+    }
+  });
+});
+
+// Float below the trigger without reserving space in the reading column.
+document.addEventListener('DOMContentLoaded', () => {
+  const bar = document.querySelector('#articleFind, #blogSearchPanel');
+  if (!bar) return;
+  const trigger = document.querySelector('.article-find-toggle');
+  function placeSearch() {
+    if (bar.hidden) return;
+    const anchor = trigger.closest('.reader-tools') || trigger;
+    bar.style.setProperty('--find-top', anchor.getBoundingClientRect().bottom + 10 + 'px');
+  }
+  new MutationObserver(placeSearch).observe(bar, {attributes:true, attributeFilter:['hidden']});
+  window.addEventListener('scroll', placeSearch, {passive:true});
+  window.addEventListener('resize', placeSearch);
+});
