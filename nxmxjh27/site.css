@@ -184,6 +184,7 @@ button { font: inherit; }
 /* Use the desktop margin for a sticky outline without moving the reading column. */
 @media (min-width: 1200px) {
   .article-toc-toggle {
+    float: right;
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -495,6 +496,7 @@ button { font: inherit; }
 /* Phone and touch tablet refinements; desktop styles stay unchanged. */
 @media (max-width: 1199px) and (hover: none) and (pointer: coarse) {
   html { touch-action: manipulation; }
+  html:has(#articleFind:not([hidden]), #blogSearchPanel:not([hidden])) { touch-action: pinch-zoom; }
   html.pointer-input :is(a, button, summary):focus { outline: none; box-shadow: none; }
   :is(#blogSearchPanel, #articleFind) {
     position: fixed;
@@ -520,16 +522,38 @@ button { font: inherit; }
   :is(#blogSearchPanel, #articleFind) button:hover:not([aria-pressed="true"]):not(:active) { background: transparent; }
   /* Do not reset Safari's scroll container or leave a hidden blur compositor layer. */
   html:has(.reader-tools .article-toc[open]) { overflow: visible; }
-  .reader-tools::before {
-    display: none; transition: none;
-    inset: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
-    background: rgba(251,251,255,.97);
+  /* No viewport-sized paint layer for Safari to sample into its browser chrome. */
+  .reader-tools::before, .reader-tools:has([open])::before { content: none; display: none; }
+  .reader-tools:has([open]) :is(.back-link,.reader-actions) { translate: none; }
+  .reader-tools:has([open]) :is(.back-link,.reader-actions)::before { opacity: 1; }
+  /* Sample the page on the capsule itself, outside its isolated pseudo-element. */
+  .reader-tools :is(.back-link,.reader-actions)::before {
+    background: transparent;
     -webkit-backdrop-filter: none; backdrop-filter: none;
   }
-  .reader-tools:has([open])::before { display: block; }
-  .reader-tools:has([open]) :is(.back-link,.reader-actions)::before { display: none; }
-  .reader-tools :is(.back-link,.reader-actions) {
-    overflow: hidden; contain: paint; -webkit-mask-image: -webkit-radial-gradient(white, black);
+  .reader-tools.is-stuck :is(.back-link,.reader-actions),
+  .reader-tools:has([open]) :is(.back-link,.reader-actions) {
+    background: var(--glass-tint);
+    -webkit-backdrop-filter: saturate(1.24) blur(4px);
+    backdrop-filter: saturate(1.24) blur(4px);
+  }
+  /* Keep the original glass tint and blur without a parent mask. */
+  .reader-tools .article-toc {
+    inset: auto;
+    top: calc(var(--outline-viewport-top, 0px) + var(--outline-anchor-top, 62px));
+    right: max(12px, (100vw - 760px) / 2);
+    width: min(calc(100vw - 24px), 760px);
+    border-radius: 20px;
+    background: var(--glass-tint);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: saturate(1.24) blur(18px);
+    backdrop-filter: saturate(1.24) blur(18px);
+    overflow: hidden;
+  }
+  .reader-tools .article-toc ol {
+    height: auto;
+    max-height: calc(var(--outline-viewport-height, 100dvh) - var(--outline-anchor-top, 62px) - 12px - env(safe-area-inset-bottom));
+    padding: 8px 0;
   }
   /* Icon colour carries selection; no blue fill can bleed into the glass layer. */
   .reader-actions button:is(:hover,:active,[aria-expanded="true"],[aria-expanded="false"]) {

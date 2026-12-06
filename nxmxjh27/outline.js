@@ -19,7 +19,7 @@ if (articleToc) {
   articleToc.id ||= 'article-outline';
   outlineButton.setAttribute('aria-controls', articleToc.id);
   outlineButton.setAttribute('aria-keyshortcuts', 't');
-  outlineButton.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>';
+  outlineButton.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><g fill="currentColor" stroke="none"><circle cx="4" cy="6" r="1.45"/><circle cx="4" cy="12" r="1.45"/><circle cx="4" cy="18" r="1.45"/></g></svg>';
   if (backLink) {
     backLink.after(outlineButton);
     articleToc.classList.add('has-icon-toggle');

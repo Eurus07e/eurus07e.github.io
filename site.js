@@ -63,7 +63,7 @@ if (articleToc) {
   articleToc.id ||= 'article-outline';
   outlineButton.setAttribute('aria-controls', articleToc.id);
   outlineButton.setAttribute('aria-keyshortcuts', 't');
-  outlineButton.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>';
+  outlineButton.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><g fill="currentColor" stroke="none"><circle cx="4" cy="6" r="1.45"/><circle cx="4" cy="12" r="1.45"/><circle cx="4" cy="18" r="1.45"/></g></svg>';
   if (backLink) {
     backLink.after(outlineButton);
     articleToc.classList.add('has-icon-toggle');
@@ -347,13 +347,25 @@ document.addEventListener('DOMContentLoaded', () => {
       outline.focus({preventScroll:true});
     }
   }, true);
-  articleToc.addEventListener('toggle', position);
-  // Keep gestures in the outline without changing Safari's root scroll container.
-  function containOutlineGesture(event) {
-    if (mobileTouch.matches && tools.isConnected && articleToc.open && !event.target.closest('.article-toc ol')) event.preventDefault();
+  const viewport = window.visualViewport;
+  function placeOutline() {
+    if (!mobileTouch.matches || !tools.isConnected || !articleToc.open) return;
+    const visibleTop = Math.max(0, viewport?.offsetTop || 0);
+    const height = viewport?.height || innerHeight;
+    const anchor = tools.getBoundingClientRect().bottom - visibleTop + 10;
+    articleToc.style.setProperty('--outline-viewport-top', visibleTop + 'px');
+    articleToc.style.setProperty('--outline-viewport-height', height + 'px');
+    articleToc.style.setProperty('--outline-anchor-top', Math.min(Math.max(62, anchor), Math.max(62, height - 160)) + 'px');
   }
-  document.addEventListener('touchmove', containOutlineGesture, {passive:false});
-  document.addEventListener('wheel', containOutlineGesture, {passive:false});
+  articleToc.addEventListener('toggle', () => { position(); placeOutline(); });
+  viewport?.addEventListener('resize', placeOutline);
+  viewport?.addEventListener('scroll', placeOutline, {passive:true});
+  // A swipe outside the panel dismisses it and keeps native Safari scrolling intact.
+  function dismissOutlineOnScroll(event) {
+    if (mobileTouch.matches && articleToc.open && !articleToc.contains(event.target)) dismiss();
+  }
+  document.addEventListener('touchmove', dismissOutlineOnScroll, {passive:true});
+  document.addEventListener('wheel', dismissOutlineOnScroll, {passive:true});
   function dismiss() {
     if (tools.isConnected && articleToc.open) articleToc.open = false;
   }
@@ -379,6 +391,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const bar = document.querySelector('#articleFind, #blogSearchPanel');
   if (!bar) return;
   const trigger = document.querySelector('.article-find-toggle');
+  // Freeze manual scrolling while searching without changing Safari's root overflow.
+  function preventSearchScroll(event) {
+    if (!mobileTouch.matches || bar.hidden || event.touches?.length > 1) return;
+    event.preventDefault();
+  }
+  document.addEventListener('touchmove', preventSearchScroll, {passive:false});
+  document.addEventListener('wheel', preventSearchScroll, {passive:false});
   const viewport = window.visualViewport;
   let frame = 0;
   function placeSearch() {
