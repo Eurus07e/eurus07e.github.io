@@ -1,3 +1,12 @@
+const mobileTouch = matchMedia('(max-width: 1199px) and (hover: none) and (pointer: coarse)');
+// Touch taps should not inherit the keyboard focus decoration.
+document.addEventListener('pointerdown', () => {
+  if (mobileTouch.matches) document.documentElement.classList.add('pointer-input');
+}, true);
+document.addEventListener('keydown', event => {
+  if (!['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) document.documentElement.classList.remove('pointer-input');
+}, true);
+
 const filterButtons = [...document.querySelectorAll('[data-filter]')];
 const articles = [...document.querySelectorAll('[data-post-category]')];
 const resultCount = document.querySelector('[data-result-count]');
@@ -203,24 +212,27 @@ if (filterButtons.length && resultCount) {
   let category = 'all', timer, composing = false, matchCase = false;
   const toggle = document.querySelector('.blog-search-toggle');
   const panel = document.getElementById('blogSearchPanel');
-  function closeSearch() {
+  function closeSearch(restoreFocus = true) {
     clearTimeout(timer);
     composing = false;
     input.value = '';
     updateResults();
     panel.hidden = true;
     toggle.setAttribute('aria-expanded', 'false');
-    toggle.focus({preventScroll:true});
+    if (restoreFocus) toggle.focus({preventScroll:true});
   }
   if (input && toggle) {
     toggle.hidden = false;
-    toggle.addEventListener('click', () => {
-      if (!panel.hidden) return closeSearch();
+    toggle.addEventListener('click', event => {
+      if (!panel.hidden) return closeSearch(!mobileTouch.matches || event.detail === 0);
       panel.hidden = false;
       toggle.setAttribute('aria-expanded', 'true');
       input.focus();
     });
-    document.querySelector('[data-search-close]').addEventListener('click', closeSearch);
+    document.querySelector('[data-search-close]').addEventListener('click', event => closeSearch(!mobileTouch.matches || event.detail === 0));
+    document.addEventListener('click', event => {
+      if (mobileTouch.matches && !panel.hidden && !panel.contains(event.target) && !toggle.contains(event.target)) closeSearch(false);
+    });
     document.addEventListener('keydown', event => {
       if (!panel.hidden && event.key === 'Escape' && !event.isComposing) {event.preventDefault(); closeSearch();}
     });
@@ -289,7 +301,7 @@ document.addEventListener('DOMContentLoaded', () => {
   tools.className = 'reader-tools';
   const actions = document.createElement('div');
   actions.className = 'reader-actions';
-  const controls = [back, find, outline, articleToc].filter(Boolean);
+  const controls = [back, find, outline, articleToc, search].filter(Boolean);
   const markers = controls.map(node => {
     const marker = document.createComment('reader control');
     node.before(marker);
@@ -316,11 +328,16 @@ document.addEventListener('DOMContentLoaded', () => {
       actions.append(outline);
     }
     if (find) actions.append(find);
+    if (search) {
+      if (mobileTouch.matches) tools.append(search);
+      else markers[controls.indexOf(search)].after(search);
+    }
     if (articleToc) tools.append(articleToc);
     position();
   }
   layout();
   compact.addEventListener('change', layout);
+  mobileTouch.addEventListener('change', layout);
   window.addEventListener('scroll', position, {passive:true});
   window.addEventListener('resize', position);
   if (!articleToc) return;
@@ -331,6 +348,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }, true);
   articleToc.addEventListener('toggle', position);
+  // Keep gestures in the outline without changing Safari's root scroll container.
+  function containOutlineGesture(event) {
+    if (mobileTouch.matches && tools.isConnected && articleToc.open && !event.target.closest('.article-toc ol')) event.preventDefault();
+  }
+  document.addEventListener('touchmove', containOutlineGesture, {passive:false});
+  document.addEventListener('wheel', containOutlineGesture, {passive:false});
   function dismiss() {
     if (tools.isConnected && articleToc.open) articleToc.open = false;
   }
@@ -357,7 +380,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!bar) return;
   const trigger = document.querySelector('.article-find-toggle');
   function placeSearch() {
-    if (bar.hidden) return;
+    if (mobileTouch.matches || bar.hidden) return;
     const anchor = trigger.closest('.reader-tools') || trigger;
     bar.style.setProperty('--find-top', anchor.getBoundingClientRect().bottom + 10 + 'px');
   }
