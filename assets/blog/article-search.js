@@ -114,14 +114,14 @@
     (doc.querySelector('.article-main > .back-link') || article.querySelector('.blog-back-link') || article).after(toggle); doc.body.append(ui.bar);
     const mobileTouch = root.matchMedia('(max-width: 1199px) and (hover: none) and (pointer: coarse)');
     let index = -1, matchCase = false, timer, composing = false, returnFocus;
-    function open() { if (ui.bar.hidden) returnFocus = doc.activeElement; ui.localize(); ui.bar.hidden = false; toggle.setAttribute('aria-expanded', 'true'); refresh(); ui.input.focus(); ui.input.select(); }
+    function open() { if (ui.bar.hidden) returnFocus = doc.activeElement; ui.localize(); ui.bar.hidden = false; toggle.setAttribute('aria-expanded', 'true'); refresh(); ui.input.focus({preventScroll:true}); ui.input.select(); }
     function close(restoreFocus = true) { clearTimeout(timer); timer = null; composing = false; ui.bar.hidden = true; toggle.setAttribute('aria-expanded', 'false'); engine.clear(); if (restoreFocus) (returnFocus?.isConnected ? returnFocus : toggle).focus({ preventScroll: true }); }
     function refresh() { clearTimeout(timer); timer = null; engine.search(ui.input.value, matchCase); index = engine.select(0); ui.status(index, engine.count); }
     function move(delta) { clearTimeout(timer); if (composing) return; index = engine.select(index + delta); ui.status(index, engine.count); }
-    toggle.onclick = event => mobileTouch.matches && !ui.bar.hidden ? close(event.detail === 0) : open();
+    toggle.onclick = event => ui.bar.hidden ? open() : close(event.detail === 0);
     ui.buttons.close.onclick = event => close(!mobileTouch.matches || event.detail === 0);
     doc.addEventListener('click', event => {
-      if (mobileTouch.matches && !ui.bar.hidden && !ui.bar.contains(event.target) && !toggle.contains(event.target)) close(false);
+      if (!ui.bar.hidden && !ui.bar.contains(event.target) && !toggle.contains(event.target)) close(false);
     });
     ui.buttons.previous.onclick = () => { refreshPending(); move(-1); }; ui.buttons.next.onclick = () => { refreshPending(); move(1); };
     function refreshPending() { if (timer) { refresh(); timer = null; } }

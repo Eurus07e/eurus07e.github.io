@@ -227,11 +227,11 @@ if (filterButtons.length && resultCount) {
       if (!panel.hidden) return closeSearch(!mobileTouch.matches || event.detail === 0);
       panel.hidden = false;
       toggle.setAttribute('aria-expanded', 'true');
-      input.focus();
+      input.focus({preventScroll:true});
     });
     document.querySelector('[data-search-close]').addEventListener('click', event => closeSearch(!mobileTouch.matches || event.detail === 0));
     document.addEventListener('click', event => {
-      if (mobileTouch.matches && !panel.hidden && !panel.contains(event.target) && !toggle.contains(event.target)) closeSearch(false);
+      if (!panel.hidden && !panel.contains(event.target) && !toggle.contains(event.target)) closeSearch(false);
     });
     document.addEventListener('keydown', event => {
       if (!panel.hidden && event.key === 'Escape' && !event.isComposing) {event.preventDefault(); closeSearch();}
@@ -329,7 +329,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (find) actions.append(find);
     if (search) {
-      if (mobileTouch.matches) tools.append(search);
+      if (mobileTouch.matches) document.body.append(search);
       else markers[controls.indexOf(search)].after(search);
     }
     if (articleToc) tools.append(articleToc);
@@ -374,17 +374,40 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-// Float below the trigger without reserving space in the reading column.
+// Keep touch search in the visible viewport even when Safari pans for the keyboard.
 document.addEventListener('DOMContentLoaded', () => {
   const bar = document.querySelector('#articleFind, #blogSearchPanel');
   if (!bar) return;
   const trigger = document.querySelector('.article-find-toggle');
+  const viewport = window.visualViewport;
+  let frame = 0;
   function placeSearch() {
-    if (mobileTouch.matches || bar.hidden) return;
+    frame = 0;
+    if (bar.hidden) return;
+    if (mobileTouch.matches) {
+      const top = Math.max(0, viewport?.offsetTop || 0);
+      bar.style.setProperty('--search-viewport-top', top + 'px');
+      return;
+    }
     const anchor = trigger.closest('.reader-tools') || trigger;
     bar.style.setProperty('--find-top', anchor.getBoundingClientRect().bottom + 10 + 'px');
   }
-  new MutationObserver(placeSearch).observe(bar, {attributes:true, attributeFilter:['hidden']});
-  window.addEventListener('scroll', placeSearch, {passive:true});
-  window.addEventListener('resize', placeSearch);
+  function scheduleSearch() {
+    if (!frame) frame = requestAnimationFrame(placeSearch);
+  }
+  new MutationObserver(() => {
+    if (mobileTouch.matches && !bar.hidden) {
+      const anchor = trigger.closest('.reader-tools') || trigger;
+      const visibleTop = viewport?.offsetTop || 0;
+      const maxTop = Math.max(62, (viewport?.height || innerHeight) - bar.offsetHeight - 12);
+      const top = Math.min(maxTop, Math.max(62, anchor.getBoundingClientRect().bottom - visibleTop + 10));
+      bar.style.setProperty('--search-anchor-top', top + 'px');
+    }
+    placeSearch();
+  }).observe(bar, {attributes:true, attributeFilter:['hidden']});
+  window.addEventListener('scroll', scheduleSearch, {passive:true});
+  window.addEventListener('resize', scheduleSearch);
+  viewport?.addEventListener('scroll', scheduleSearch, {passive:true});
+  viewport?.addEventListener('resize', scheduleSearch);
+  mobileTouch.addEventListener('change', scheduleSearch);
 });

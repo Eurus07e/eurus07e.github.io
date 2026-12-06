@@ -496,17 +496,17 @@ button { font: inherit; }
 @media (max-width: 1199px) and (hover: none) and (pointer: coarse) {
   html { touch-action: manipulation; }
   html.pointer-input :is(a, button, summary):focus { outline: none; box-shadow: none; }
-  :is(#blogSearchPanel, #articleFind) { top: calc(12px + env(safe-area-inset-top)); }
+  :is(#blogSearchPanel, #articleFind) {
+    position: fixed;
+    top: calc(var(--search-viewport-top, 0px) + max(var(--search-anchor-top, 12px), 12px + env(safe-area-inset-top)));
+  }
+  #articleFind { top: calc(var(--search-viewport-top, 0px) + max(var(--search-anchor-top, 62px), 62px + env(safe-area-inset-top))); }
   :is(#blogSearchPanel, #articleFind) button {
     box-sizing: border-box; flex: 0 0 30px; width: 30px; height: 30px;
     padding: 0; border-radius: 50%; overflow: hidden;
   }
   :is(#blogSearchPanel, #articleFind) button:focus-visible { box-shadow: inset 0 0 0 2px var(--link, #315d87); }
-  .reader-tools #articleFind {
-    position: absolute; top: calc(100% + 10px); right: 5px;
-    width: min(calc(100vw - 24px), 480px);
-  }
-  .reader-tools:has(#articleFind:not([hidden])) ~ article .article-body :is(h2,h3)[id] {
+  body:has(#articleFind:not([hidden])) .article-body :is(h2,h3)[id] {
     scroll-margin-top: calc(122px + env(safe-area-inset-top));
   }
   .reader-actions button {
@@ -520,6 +520,20 @@ button { font: inherit; }
   :is(#blogSearchPanel, #articleFind) button:hover:not([aria-pressed="true"]):not(:active) { background: transparent; }
   /* Do not reset Safari's scroll container or leave a hidden blur compositor layer. */
   html:has(.reader-tools .article-toc[open]) { overflow: visible; }
-  .reader-tools::before { display: none; transition: none; }
+  .reader-tools::before {
+    display: none; transition: none;
+    inset: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    background: rgba(251,251,255,.97);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
   .reader-tools:has([open])::before { display: block; }
+  .reader-tools:has([open]) :is(.back-link,.reader-actions)::before { display: none; }
+  .reader-tools :is(.back-link,.reader-actions) {
+    overflow: hidden; contain: paint; -webkit-mask-image: -webkit-radial-gradient(white, black);
+  }
+  /* Icon colour carries selection; no blue fill can bleed into the glass layer. */
+  .reader-actions button:is(:hover,:active,[aria-expanded="true"],[aria-expanded="false"]) {
+    background: transparent;
+  }
+  .reader-actions button[aria-expanded="true"] { color: var(--link-hover); }
 }
