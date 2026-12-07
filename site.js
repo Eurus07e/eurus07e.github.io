@@ -49,18 +49,30 @@ function syncReaderGlass(tools) {
   tools.classList.toggle('is-stuck', Boolean(stuck));
 }
 
+// Animate the two capsules as one row. Keep both floating panels outside
+// the transformed row so their fixed positioning never changes mid-motion.
+let readerMotion;
 function transitionReaderTools(update) {
-  const tools = mobileTouch.matches && document.querySelector('.reader-tools');
-  const buttons = tools ? [...tools.querySelectorAll(':scope > .back-link,:scope > .reader-actions')] : [];
-  const from = buttons.map(el => el.getBoundingClientRect().top);
-  if (tools) tools.style.setProperty('--find-edge', tools.getBoundingClientRect().left + 'px');
+  const row = mobileTouch.matches && document.querySelector('.reader-tools > .reader-row');
+  if (!row) return update();
+  const tools = row.parentElement;
+  const from = row.getBoundingClientRect();
+  readerMotion?.cancel();
+  tools.style.setProperty('--find-edge', from.left + 'px');
   update();
-  if (tools) syncReaderGlass(tools);
-  if (!tools || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  buttons.forEach((el,i) => {
-    el.findMotion?.cancel();
-    const dy = from[i] - el.getBoundingClientRect().top;
-    if (Math.abs(dy) > .5) el.findMotion = el.animate([{transform:'translateY('+dy+'px)'},{transform:'none'}], {duration:240,easing:'cubic-bezier(.22,.68,.24,1)'});
+  syncReaderGlass(tools);
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const dy = from.top - row.getBoundingClientRect().top;
+  if (Math.abs(dy) < 0.5) return;
+  const motion = readerMotion = row.animate([
+    { transform: `translate3d(0,${dy}px,0)` },
+    { transform: 'translate3d(0,0,0)' }
+  ], { duration: 300, easing: 'cubic-bezier(.32,.08,.26,1)', fill: 'backwards' });
+  // Start at the first paint after focus/layout instead of spending the
+  // first few frames of the animation inside the tap handler.
+  motion.pause();
+  requestAnimationFrame(() => {
+    if (motion === readerMotion && motion.playState === 'paused') motion.play();
   });
 }
 
@@ -322,6 +334,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const originalIcon = icon?.innerHTML;
   const tools = document.createElement('div');
   tools.className = 'reader-tools';
+  const row = document.createElement('div');
+  row.className = 'reader-row';
   const actions = document.createElement('div');
   actions.className = 'reader-actions';
   const controls = [back, find, outline, articleToc, search].filter(Boolean);
@@ -347,7 +361,13 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     markers[0].after(tools);
-    tools.append(back, actions);
+    if (mobileTouch.matches) {
+      row.append(back, actions);
+      tools.append(row);
+    } else {
+      row.remove();
+      tools.append(back, actions);
+    }
     if (outline) {
       icon.innerHTML = '<path d="M9 6h11M9 12h11M9 18h11"/><g fill="currentColor" stroke="none"><circle cx="4" cy="6" r="1.45"/><circle cx="4" cy="12" r="1.45"/><circle cx="4" cy="18" r="1.45"/></g>';
       actions.append(outline);
@@ -363,7 +383,10 @@ document.addEventListener('DOMContentLoaded', () => {
   layout();
   compact.addEventListener('change', layout);
   mobileTouch.addEventListener('change', layout);
-  window.addEventListener('scroll', position, {passive:true});
+  window.addEventListener('scroll', () => {
+    if (mobileTouch.matches && (articleToc?.open || (search && !search.hidden))) return;
+    position();
+  }, {passive:true});
   window.addEventListener('resize', position);
   if (!articleToc) return;
   outline.addEventListener('click', () => {

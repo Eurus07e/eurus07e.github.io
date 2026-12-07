@@ -564,19 +564,28 @@ button { font: inherit; }
 }
 @media (max-width: 1199px) and (hover: none) and (pointer: coarse) {
   body:has(:is(#articleFind,#blogSearchPanel):not([hidden]),.reader-tools .article-toc[open]) .interior-header {visibility:hidden}
-  body:has(#articleFind:not([hidden]),.reader-tools .article-toc[open]) .reader-tools > :is(.back-link,.reader-actions) {
+  .reader-tools > .reader-row {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    pointer-events: none;
+  }
+  .reader-row > * { pointer-events: auto; }
+  body:has(#articleFind:not([hidden]),.reader-tools .article-toc[open]) .reader-tools {
+    position: relative;
+    top: auto;
+    height: 44px;
+  }
+  body:has(#articleFind:not([hidden]),.reader-tools .article-toc[open]) .reader-row {
     position: fixed;
     top: var(--tools-top);
-    translate: none;
-    transition: none;
+    inset-inline: var(--find-edge, 8px);
+    width: auto;
   }
-  body:has(#articleFind:not([hidden]),.reader-tools .article-toc[open]) .reader-tools {position:relative; top:auto; height:44px}
-  body:has(#articleFind:not([hidden]),.reader-tools .article-toc[open]) .reader-tools > .back-link {left:var(--find-edge,8px)}
-  body:has(#articleFind:not([hidden]),.reader-tools .article-toc[open]) .reader-tools > .reader-actions {right:var(--find-edge,8px)}
   .interior-header {transition:opacity 160ms ease, visibility 160ms}
   body:has(#articleFind:not([hidden]),.reader-tools .article-toc[open]) .interior-header {opacity:0}
   @media (prefers-reduced-motion:no-preference) {
-    #articleFind:not([hidden]), .reader-tools .article-toc[open] { animation: revealFind 220ms ease-out }
+    #articleFind:not([hidden]), .reader-tools .article-toc[open] { animation: revealFind 190ms ease-out 110ms backwards }
     @keyframes revealFind {from {opacity:0;transform:translateY(7px)} to {opacity:1;transform:none}}
   }
 }

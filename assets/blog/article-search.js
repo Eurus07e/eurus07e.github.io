@@ -32,6 +32,7 @@
     }
     function search(query, matchCase) {
       clearPaint(); ranges = []; active = -1;
+      if (!query) return 0;
       const walker = doc.createTreeWalker(container, 4); let node, text = '', previousBlock, nodes = [];
       while ((node = walker.nextNode())) {
         const parent = node.parentElement;
@@ -143,7 +144,19 @@
       if (mobileTouch.matches && root.transitionReaderTools) root.transitionReaderTools(change);
       else change();
     }
-    function open() { if (ui.bar.hidden) returnFocus = doc.activeElement; ui.localize(); showBar(true); toggle.setAttribute('aria-expanded', 'true'); refresh(); ui.input.focus({preventScroll:true}); ui.input.select(); }
+    function open() {
+      if (ui.bar.hidden) returnFocus = doc.activeElement;
+      ui.localize();
+      showBar(true);
+      toggle.setAttribute('aria-expanded', 'true');
+      ui.input.focus({preventScroll:true});
+      ui.input.select();
+      // Keep focus in the tap handler for iOS, but defer indexing a retained
+      // query until the toolbar settles. Input and navigation replace this timer.
+      clearTimeout(timer);
+      if (mobileTouch.matches && ui.input.value) timer = setTimeout(refresh, 310);
+      else refresh();
+    }
     function close(restoreFocus = true) { clearTimeout(timer); timer = null; composing = false; showBar(false); toggle.setAttribute('aria-expanded', 'false'); engine.clear(); if (restoreFocus) (returnFocus?.isConnected ? returnFocus : toggle).focus({ preventScroll: true }); }
     function refresh() { clearTimeout(timer); timer = null; engine.search(ui.input.value, matchCase); index = engine.localMatch(); if (index < 0) engine.clearSelection(); else engine.select(index, false); ui.status(index, engine.count); }
     function move(delta) { clearTimeout(timer); if (composing) return; index = engine.select(index < 0 ? engine.localMatch(delta) : index + delta); ui.status(index, engine.count); }
