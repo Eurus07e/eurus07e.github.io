@@ -406,48 +406,26 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-// Keep touch search in the visible viewport even when Safari pans for the keyboard.
+// Mobile controls use fixed CSS insets. Safari may report stale viewport offsets
+// when a swipe overlaps keyboard dismissal. Only desktop follows the trigger.
 document.addEventListener('DOMContentLoaded', () => {
   const bar = document.querySelector('#articleFind, #blogSearchPanel');
-  if (!bar) return;
   const trigger = document.querySelector('.article-find-toggle');
-  const viewport = window.visualViewport;
-  const input = bar.querySelector('input');
+  if (!bar || !trigger) return;
   let frame = 0;
-  let pan = 0;
-  function keyboardVisible() {
-    // Safari can keep the field focused after dismissal. Ignore browser chrome
-    // and pinch zoom, both of which also change the visual viewport.
-    return mobileTouch.matches && !bar.hidden && document.activeElement === input &&
-      viewport && Math.abs(viewport.scale - 1) < 0.01 && innerHeight - viewport.height > 120;
-  }
   function placeSearch() {
     frame = 0;
-    const next = keyboardVisible() ? Math.max(0, Math.round(viewport.offsetTop)) : 0;
-    if (next !== pan) {
-      pan = next;
-      const style = document.documentElement.style;
-      if (pan) style.setProperty('--keyboard-pan', pan + 'px');
-      else style.removeProperty('--keyboard-pan');
-    }
-    if (bar.hidden || mobileTouch.matches) return;
+    if (mobileTouch.matches || bar.hidden) return;
     const anchor = trigger.closest('.reader-tools') || trigger;
     bar.style.setProperty('--find-top', anchor.getBoundingClientRect().bottom + 10 + 'px');
   }
   function scheduleSearch() {
-    if (!frame) frame = requestAnimationFrame(placeSearch);
+    if (!mobileTouch.matches && !bar.hidden && !frame) frame = requestAnimationFrame(placeSearch);
   }
   new MutationObserver(placeSearch).observe(bar, {attributes:true, attributeFilter:['hidden']});
-  input.addEventListener('focus', scheduleSearch);
-  input.addEventListener('blur', scheduleSearch);
   window.addEventListener('pageshow', scheduleSearch);
-  window.addEventListener('scroll', () => {
-    if (!mobileTouch.matches && !bar.hidden) scheduleSearch();
-  }, {passive:true});
+  window.addEventListener('scroll', scheduleSearch, {passive:true});
   window.addEventListener('resize', scheduleSearch);
-  viewport?.addEventListener('scroll', () => {
-    if (pan || keyboardVisible()) scheduleSearch();
-  }, {passive:true});
-  viewport?.addEventListener('resize', scheduleSearch);
+  window.visualViewport?.addEventListener('resize', scheduleSearch);
   mobileTouch.addEventListener('change', scheduleSearch);
 });
