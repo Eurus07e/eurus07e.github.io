@@ -55,12 +55,36 @@
         const parent = range.startContainer.parentElement;
         for (let details = parent.closest('details'); details; details = details.parentElement?.closest('details')) details.open = true;
         const rect = range.getBoundingClientRect();
-        win.scrollTo({ top: win.scrollY + rect.top - win.innerHeight * .36, behavior: 'instant' }); paint();
+        if (win.matchMedia('(max-width: 1199px) and (hover: none) and (pointer: coarse)').matches) {
+          const viewport = win.visualViewport;
+          const top = viewport?.offsetTop || 0;
+          const height = viewport?.height || win.innerHeight;
+          const bar = doc.querySelector('#articleFind:not([hidden])');
+          const inset = bar ? Math.max(0, bar.getBoundingClientRect().bottom - top + 12) : 0;
+          const target = top + inset + Math.max(0, height - inset - rect.height) * .36;
+          win.scrollTo({ top: win.scrollY + rect.top - target, behavior: 'instant' }); paint();
+        } else {
+          win.scrollTo({ top: win.scrollY + rect.top - win.innerHeight * .36, behavior: 'instant' }); paint();
+        }
       }
       return active;
     }
     win.addEventListener('resize', paint);
     return { search, select,
+      localMatch(direction = 0) {
+        const top = Math.max(win.visualViewport?.offsetTop || 0, doc.getElementById('articleFind').getBoundingClientRect().bottom) + 8;
+        const bottom = (win.visualViewport?.offsetTop || 0) + (win.visualViewport?.height || win.innerHeight);
+        let previous = -1;
+        for (let i = 0; i < ranges.length; i++) {
+          const rect = ranges[i].getBoundingClientRect();
+          if (!rect.height) continue;
+          if (rect.top < top) { previous = i; continue; }
+          if (direction < 0) return previous < 0 ? ranges.length - 1 : previous;
+          return direction > 0 || rect.bottom <= bottom ? i : -1;
+        }
+        return direction < 0 ? ranges.length - 1 : direction > 0 ? 0 : -1;
+      },
+      clearSelection() { active = -1; paint(); },
       excerpt(index) {
         const range = ranges[index]; if (!range) return null;
         const block = range.startContainer.parentElement.closest('p,li,h1,h2,h3,h4,h5,h6,pre,td,th,summary,figcaption') || range.startContainer.parentElement;
@@ -96,7 +120,7 @@
       }
     }
     localize();
-    return { bar, input, buttons, localize, status(index, total) { count.textContent = input.value ? (total ? `${index + 1} / ${total}` : translate('No matches')) : ''; buttons.previous.disabled = buttons.next.disabled = !total; } };
+    return { bar, input, buttons, localize, status(index, total) { count.textContent = input.value ? (total ? `${index < 0 ? "–" : index + 1} / ${total}` : translate('No matches')) : ''; buttons.previous.disabled = buttons.next.disabled = !total; } };
   }
   root.ArticleSearch = { matches, domSearch, createBar, icon };
   if (typeof module === 'object') module.exports = root.ArticleSearch;
@@ -114,10 +138,15 @@
     (doc.querySelector('.article-main > .back-link') || article.querySelector('.blog-back-link') || article).after(toggle); doc.body.append(ui.bar);
     const mobileTouch = root.matchMedia('(max-width: 1199px) and (hover: none) and (pointer: coarse)');
     let index = -1, matchCase = false, timer, composing = false, returnFocus;
-    function open() { if (ui.bar.hidden) returnFocus = doc.activeElement; ui.localize(); ui.bar.hidden = false; toggle.setAttribute('aria-expanded', 'true'); refresh(); ui.input.focus({preventScroll:true}); ui.input.select(); }
-    function close(restoreFocus = true) { clearTimeout(timer); timer = null; composing = false; ui.bar.hidden = true; toggle.setAttribute('aria-expanded', 'false'); engine.clear(); if (restoreFocus) (returnFocus?.isConnected ? returnFocus : toggle).focus({ preventScroll: true }); }
-    function refresh() { clearTimeout(timer); timer = null; engine.search(ui.input.value, matchCase); index = engine.select(0); ui.status(index, engine.count); }
-    function move(delta) { clearTimeout(timer); if (composing) return; index = engine.select(index + delta); ui.status(index, engine.count); }
+    function showBar(visible) {
+      const change = () => { ui.bar.hidden = !visible; };
+      if (mobileTouch.matches && root.transitionReaderTools) root.transitionReaderTools(change);
+      else change();
+    }
+    function open() { if (ui.bar.hidden) returnFocus = doc.activeElement; ui.localize(); showBar(true); toggle.setAttribute('aria-expanded', 'true'); refresh(); ui.input.focus({preventScroll:true}); ui.input.select(); }
+    function close(restoreFocus = true) { clearTimeout(timer); timer = null; composing = false; showBar(false); toggle.setAttribute('aria-expanded', 'false'); engine.clear(); if (restoreFocus) (returnFocus?.isConnected ? returnFocus : toggle).focus({ preventScroll: true }); }
+    function refresh() { clearTimeout(timer); timer = null; engine.search(ui.input.value, matchCase); index = engine.localMatch(); if (index < 0) engine.clearSelection(); else engine.select(index, false); ui.status(index, engine.count); }
+    function move(delta) { clearTimeout(timer); if (composing) return; index = engine.select(index < 0 ? engine.localMatch(delta) : index + delta); ui.status(index, engine.count); }
     toggle.onclick = event => ui.bar.hidden ? open() : close(event.detail === 0);
     ui.buttons.close.onclick = event => close(!mobileTouch.matches || event.detail === 0);
     doc.addEventListener('click', event => {

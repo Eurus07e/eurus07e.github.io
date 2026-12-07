@@ -43,7 +43,7 @@ if (articleToc) {
     if (!openingOutline && articleToc.contains(document.activeElement)) {
       outlineButton.focus({ preventScroll: true });
     }
-    articleToc.open = openingOutline;
+    transitionReaderTools(() => { articleToc.open = openingOutline; });
     outlineAnimation?.cancel();
     outlineAnimation = null;
     articleToc.classList.remove('is-animating');

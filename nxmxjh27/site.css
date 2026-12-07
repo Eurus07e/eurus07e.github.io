@@ -496,7 +496,6 @@ button { font: inherit; }
 /* Phone and touch tablet refinements; desktop styles stay unchanged. */
 @media (max-width: 1199px) and (hover: none) and (pointer: coarse) {
   html { touch-action: manipulation; }
-  html:has(#articleFind:not([hidden]), #blogSearchPanel:not([hidden])) { touch-action: pinch-zoom; }
   html.pointer-input :is(a, button, summary):focus { outline: none; box-shadow: none; }
   :is(#blogSearchPanel, #articleFind) {
     position: fixed;
@@ -540,6 +539,7 @@ button { font: inherit; }
   /* Keep the original glass tint and blur without a parent mask. */
   .reader-tools .article-toc {
     inset: auto;
+    --outline-anchor-top: calc(62px + env(safe-area-inset-top));
     top: calc(var(--outline-viewport-top, 0px) + var(--outline-anchor-top, 62px));
     right: max(12px, (100vw - 760px) / 2);
     width: min(calc(100vw - 24px), 760px);
@@ -560,4 +560,22 @@ button { font: inherit; }
     background: transparent;
   }
   .reader-actions button[aria-expanded="true"] { color: var(--link-hover); }
+}
+@media (max-width: 1199px) and (hover: none) and (pointer: coarse) {
+  body:has(:is(#articleFind,#blogSearchPanel):not([hidden]),.reader-tools .article-toc[open]) .interior-header {visibility:hidden}
+  body:has(#articleFind:not([hidden]),.reader-tools .article-toc[open]) .reader-tools > :is(.back-link,.reader-actions) {
+    position: fixed;
+    top: calc(var(--search-viewport-top, 0px) + var(--tools-top));
+    translate: none;
+    transition: none;
+  }
+  body:has(#articleFind:not([hidden]),.reader-tools .article-toc[open]) .reader-tools {height:44px}
+  body:has(#articleFind:not([hidden]),.reader-tools .article-toc[open]) .reader-tools > .back-link {left:var(--find-edge,8px)}
+  body:has(#articleFind:not([hidden]),.reader-tools .article-toc[open]) .reader-tools > .reader-actions {right:var(--find-edge,8px)}
+  .interior-header {transition:opacity 160ms ease, visibility 160ms}
+  body:has(#articleFind:not([hidden]),.reader-tools .article-toc[open]) .interior-header {opacity:0}
+  @media (prefers-reduced-motion:no-preference) {
+    #articleFind:not([hidden]), .reader-tools .article-toc[open] { animation: revealFind 220ms ease-out both }
+    @keyframes revealFind {from {opacity:0;transform:translateY(7px)} to {opacity:1;transform:none}}
+  }
 }

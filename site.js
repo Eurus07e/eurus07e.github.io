@@ -42,6 +42,28 @@ const resultCount = document.querySelector('[data-result-count]');
   window.addEventListener('blur', reset);
 })();
 
+// Keep the same glass layer while either panel pins the controls above the article.
+function syncReaderGlass(tools) {
+  const pinned = mobileTouch.matches && document.querySelector('#articleFind:not([hidden]), .reader-tools .article-toc[open]');
+  const stuck = pinned || tools.getBoundingClientRect().top <= parseFloat(getComputedStyle(tools).top) + 0.5;
+  tools.classList.toggle('is-stuck', Boolean(stuck));
+}
+
+function transitionReaderTools(update) {
+  const tools = mobileTouch.matches && document.querySelector('.reader-tools');
+  const buttons = tools ? [...tools.querySelectorAll(':scope > .back-link,:scope > .reader-actions')] : [];
+  const from = buttons.map(el => el.getBoundingClientRect().top);
+  if (tools) tools.style.setProperty('--find-edge', tools.getBoundingClientRect().left + 'px');
+  update();
+  if (tools) syncReaderGlass(tools);
+  if (!tools || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  buttons.forEach((el,i) => {
+    el.findMotion?.cancel();
+    const dy = from[i] - el.getBoundingClientRect().top;
+    if (Math.abs(dy) > .5) el.findMotion = el.animate([{transform:'translateY('+dy+'px)'},{transform:'none'}], {duration:240,easing:'cubic-bezier(.22,.68,.24,1)'});
+  });
+}
+
 const articleToc = document.querySelector('.article-toc');
 if (articleToc) {
   articleToc.open = false;
@@ -87,7 +109,7 @@ if (articleToc) {
     if (!openingOutline && articleToc.contains(document.activeElement)) {
       outlineButton.focus({ preventScroll: true });
     }
-    articleToc.open = openingOutline;
+    transitionReaderTools(() => { articleToc.open = openingOutline; });
     outlineAnimation?.cancel();
     outlineAnimation = null;
     articleToc.classList.remove('is-animating');
@@ -231,6 +253,7 @@ if (filterButtons.length && resultCount) {
     });
     document.querySelector('[data-search-close]').addEventListener('click', event => closeSearch(!mobileTouch.matches || event.detail === 0));
     document.addEventListener('click', event => {
+      if (mobileTouch.matches && event.target.closest('.filters, .archive-copy a')) return;
       if (!panel.hidden && !panel.contains(event.target) && !toggle.contains(event.target)) closeSearch(false);
     });
     document.addEventListener('keydown', event => {
@@ -310,8 +333,10 @@ document.addEventListener('DOMContentLoaded', () => {
   function position() {
     if (!tools.isConnected) return;
     const box = tools.getBoundingClientRect();
-    tools.classList.toggle('is-stuck', box.top <= parseFloat(getComputedStyle(tools).top) + 0.5);
-    if (articleToc) tools.style.setProperty('--reader-y', box.top + 'px');
+    syncReaderGlass(tools);
+    if (mobileTouch.matches && (articleToc?.open || (search && !search.hidden))) {
+      tools.style.setProperty('--find-edge', box.left + 'px');
+    } else if (articleToc) tools.style.setProperty('--reader-y', box.top + 'px');
   }
   function layout() {
     if (articleToc) articleToc.open = false;
@@ -352,10 +377,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!mobileTouch.matches || !tools.isConnected || !articleToc.open) return;
     const visibleTop = Math.max(0, viewport?.offsetTop || 0);
     const height = viewport?.height || innerHeight;
-    const anchor = tools.getBoundingClientRect().bottom - visibleTop + 10;
+    document.documentElement.style.setProperty('--search-viewport-top', visibleTop + 'px');
     articleToc.style.setProperty('--outline-viewport-top', visibleTop + 'px');
     articleToc.style.setProperty('--outline-viewport-height', height + 'px');
-    articleToc.style.setProperty('--outline-anchor-top', Math.min(Math.max(62, anchor), Math.max(62, height - 160)) + 'px');
   }
   articleToc.addEventListener('toggle', () => { position(); placeOutline(); });
   viewport?.addEventListener('resize', placeOutline);
@@ -367,7 +391,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('touchmove', dismissOutlineOnScroll, {passive:true});
   document.addEventListener('wheel', dismissOutlineOnScroll, {passive:true});
   function dismiss() {
-    if (tools.isConnected && articleToc.open) articleToc.open = false;
+    if (tools.isConnected && articleToc.open) transitionReaderTools(() => { articleToc.open = false; });
   }
   document.addEventListener('click', event => {
     if (!articleToc.contains(event.target) && !outline.contains(event.target)) dismiss();
@@ -391,13 +415,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const bar = document.querySelector('#articleFind, #blogSearchPanel');
   if (!bar) return;
   const trigger = document.querySelector('.article-find-toggle');
-  // Freeze manual scrolling while searching without changing Safari's root overflow.
-  function preventSearchScroll(event) {
-    if (!mobileTouch.matches || bar.hidden || event.touches?.length > 1) return;
-    event.preventDefault();
-  }
-  document.addEventListener('touchmove', preventSearchScroll, {passive:false});
-  document.addEventListener('wheel', preventSearchScroll, {passive:false});
   const viewport = window.visualViewport;
   let frame = 0;
   function placeSearch() {
@@ -405,7 +422,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (bar.hidden) return;
     if (mobileTouch.matches) {
       const top = Math.max(0, viewport?.offsetTop || 0);
-      bar.style.setProperty('--search-viewport-top', top + 'px');
+      document.documentElement.style.setProperty('--search-viewport-top', top + 'px');
       return;
     }
     const anchor = trigger.closest('.reader-tools') || trigger;
@@ -414,16 +431,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function scheduleSearch() {
     if (!frame) frame = requestAnimationFrame(placeSearch);
   }
-  new MutationObserver(() => {
-    if (mobileTouch.matches && !bar.hidden) {
-      const anchor = trigger.closest('.reader-tools') || trigger;
-      const visibleTop = viewport?.offsetTop || 0;
-      const maxTop = Math.max(62, (viewport?.height || innerHeight) - bar.offsetHeight - 12);
-      const top = Math.min(maxTop, Math.max(62, anchor.getBoundingClientRect().bottom - visibleTop + 10));
-      bar.style.setProperty('--search-anchor-top', top + 'px');
-    }
-    placeSearch();
-  }).observe(bar, {attributes:true, attributeFilter:['hidden']});
+  new MutationObserver(placeSearch).observe(bar, {attributes:true, attributeFilter:['hidden']});
   window.addEventListener('scroll', scheduleSearch, {passive:true});
   window.addEventListener('resize', scheduleSearch);
   viewport?.addEventListener('scroll', scheduleSearch, {passive:true});
