@@ -34,7 +34,6 @@
 .academic-nanxing .interior-header nav { color: var(--site-muted); }
 .academic-nanxing .interior-header nav a { color: var(--site-link); }
 .academic-nanxing .interior-header nav a[aria-current] { color: var(--site-ink); }
-.academic-nanxing .interior-header a:hover { color: var(--site-link-hover); text-decoration: underline; }
 
 /* The paper layout and the floating controls share the same content edges. */
 .academic-nanxing .topbar { position: relative; top: 0; padding: 8px 0 0; }
@@ -62,6 +61,8 @@
 .academic-nanxing .project-rail a[aria-current="page"] { color: var(--site-ink); font-weight: 600; }
 .academic-nanxing .member-nav .nx-ai-toggle .nx-ai-open-icon svg { width: 20px; height: 20px; }
 @media (hover: hover) and (pointer: fine) {
+  .academic-nanxing .interior-header a:hover { color: var(--site-link-hover); text-decoration: underline; }
+  .academic-nanxing .project-rail a:hover { text-decoration: underline; }
   .academic-nanxing .member-nav :is(a, button):hover { color: var(--site-link-hover); }
 }
 @media (min-width: 641px) {
@@ -154,6 +155,7 @@
   }
   .academic-nanxing .project-sidebar {
     display: flex;
+    z-index: 20;
     flex-direction: column;
     justify-self: end;
     margin-right: var(--side-offset);
@@ -172,13 +174,12 @@
     font: 600 14px/1.5 var(--site-font);
   }
   .academic-nanxing .project-rail a { display: block; padding: 7px 0; font-size: 14px; }
-  .academic-nanxing .project-rail a:hover { text-decoration: underline; }
   .academic-nanxing .project-sidebar .topbar {
     margin-top: 8px;
     border-top: 1px solid var(--site-soft-line);
   }
   .academic-nanxing .project-sidebar .member-nav { gap: 2px; }
-  .academic-nanxing .project-sidebar .member-nav .settings-trigger { padding-left: 0; }
+  .academic-nanxing .project-sidebar .member-nav .settings-trigger { padding-left: 9px; margin-left: -9px; }
   .academic-nanxing .member-title, .academic-nanxing .article-main { padding-top: 24px; }
 }
 @media (min-width: 960px) and (max-width: 1199px) {
@@ -198,7 +199,7 @@
 @media (max-width: 640px) {
   .academic-nanxing {
     --tools-top: calc(8px + env(safe-area-inset-top));
-    --tools-motion: 300ms cubic-bezier(.32,.08,.26,1);
+    --tools-motion: 260ms cubic-bezier(.32,.08,.26,1);
     scroll-padding-top: calc(var(--tools-top) + 52px);
   }
   .academic-nanxing .interior-header {
@@ -219,9 +220,13 @@
   .academic-nanxing .topbar::before { display: none; }
   .academic-nanxing.member-menu-open { overflow: visible; }
   .academic-nanxing.member-menu-open body > .page { opacity: 1; }
-  .academic-nanxing .member-nav { translate: 0 calc(0px - var(--toolbar-lift, 0px)); transition: translate var(--tools-motion); }
+  .academic-nanxing .member-nav {
+    transform: translate3d(0, calc(0px - var(--toolbar-lift, 0px)), 0);
+    transition: transform var(--tools-motion);
+    will-change: transform;
+  }
   .academic-nanxing .nav-controls { min-height: 44px; }
-  .academic-nanxing .nav-menu-toggle {
+  .academic-nanxing .member-nav .nav-menu-toggle {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -231,6 +236,9 @@
     min-height: 44px;
     padding: 0 11px;
     color: var(--site-ink);
+    background: transparent;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
   .academic-nanxing .project-back {
     display: inline-flex;
@@ -250,13 +258,13 @@
   .academic-nanxing .project-menu-icon { display: grid; gap: 4px; }
   .academic-nanxing .project-menu-icon i {
     width: 16px;
-    height: 1.5px;
+    height: 2px;
     border-radius: 1px;
     background: currentColor;
     transition: transform var(--tools-motion);
   }
-  .academic-nanxing .nav-menu-toggle[aria-expanded="true"] .project-menu-icon i:first-child { transform: translateY(2.75px) rotate(45deg); }
-  .academic-nanxing .nav-menu-toggle[aria-expanded="true"] .project-menu-icon i:last-child { transform: translateY(-2.75px) rotate(-45deg); }
+  .academic-nanxing .nav-menu-toggle[aria-expanded="true"] .project-menu-icon i:first-child { transform: translateY(3px) rotate(45deg); }
+  .academic-nanxing .nav-menu-toggle[aria-expanded="true"] .project-menu-icon i:last-child { transform: translateY(-3px) rotate(-45deg); }
 
   .academic-nanxing .member-nav :is(.nav-controls, .nx-ai-toggle, .worklist-tools) > .nx-glass {
     display: block;
@@ -282,11 +290,14 @@
     gap: 2px;
     background: transparent;
     border-radius: 20px;
-    transition: opacity var(--tools-motion), transform var(--tools-motion), visibility 0s linear 300ms;
+    /* Move the glass once with the toolbar; only fade the panel itself. */
+    transform: none;
+    transition: opacity 160ms ease, visibility 0s linear 160ms;
   }
   .academic-nanxing .nav-menu-toggle[aria-expanded="true"]+.nav-items {
-    transition-delay: 85ms, 85ms, 0s;
+    transition-delay: 0s;
   }
+  .academic-nanxing .nav-items > * { opacity: 1; transform: none; transition: none; }
   .academic-nanxing .nav-items > .nx-glass {
     display: block;
     opacity: 1;

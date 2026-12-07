@@ -64,6 +64,7 @@
   // backdrop displacement. In those engines, displace the visible reader blocks.
   const nativeLens = CSS.supports('selector(::-webkit-scrollbar)') && !CSS.supports('font: -apple-system-body');
   const mobile = matchMedia('(max-width:640px), (pointer:coarse)');
+  const integrated = document.documentElement.classList.contains('academic-nanxing');
   const reader = document.querySelector('body > .page');
   const bar = document.querySelector('.topbar');
   const dialog = document.getElementById('nx-ai');
@@ -140,7 +141,7 @@
     }
     const reading = [...nearby].map(node => ({node, rect:node.getBoundingClientRect()}));
     for (const {node, rect} of reading) {
-      const inScene = scene === dialog ? dialog.contains(node) : reader.contains(node);
+      const inScene = scene === dialog ? dialog.contains(node) : reader.contains(node) && !bar.contains(node);
       const hits = inScene && rect.width && rect.height ? boxes.filter(({box}) =>
         box.width && box.right > rect.left && box.left < rect.right && box.top < rect.bottom && box.bottom > rect.top) : [];
       if (hits.length) refractSource(node, rect, hits);
@@ -166,7 +167,9 @@
       schedule();
     });
     for (const block of candidates) {
-      if (!block.parentElement.closest('li') && !block.parentElement.closest('.article-body > blockquote, .article-body > details')) visible.observe(block);
+      // The integrated toolbar lives inside .page. Its controls are foreground,
+      // never part of the reading surface refracted beneath the glass.
+      if (!bar.contains(block) && !block.parentElement.closest('li') && !block.parentElement.closest('.article-body > blockquote, .article-body > details')) visible.observe(block);
     }
     // The chat scroller is already clipped to the viewport, including streaming replies.
     for (const block of dialog?.querySelectorAll('.nx-ai-welcome,.nx-ai-suggestions,.nx-ai-messages') || []) visible.observe(block);
@@ -202,7 +205,9 @@
     layer.classList.remove('has-optics');
     // On touch screens the compositor samples the current frame. Never attach a
     // delayed filter to scrolling text. Large menus use the built-in blur directly.
-    if (mobile.matches && (!nativeLens || depth > 7)) return;
+    // The integrated toolbar moves with its menu. Native blur keeps that entire
+    // touch animation on the compositor without first-use SVG filter raster work.
+    if (mobile.matches && (integrated || !nativeLens || depth > 7)) return;
     if (width && height && radius && depth && !reduced.matches) {
       const url = bevelMap(width, height, radius, depth);
       if (url) {

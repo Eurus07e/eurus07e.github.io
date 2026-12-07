@@ -5,23 +5,32 @@
   const phone = matchMedia('(max-width: 640px)');
   let scrollFrame;
   let gesture;
+  let toolbarLift = 0;
+  let stuck = false;
 
   function positionToolbar() {
-    scrollFrame = undefined;
     const outline = bar.querySelector('.article-toc');
     const panelOpen = phone.matches && (menu.getAttribute('aria-expanded') === 'true' || (outline?.open && !outline.inert));
-    const stickyTop = parseFloat(getComputedStyle(bar).top) || 0;
-    const distance = marker.getBoundingClientRect().bottom - stickyTop;
-    bar.style.setProperty('--toolbar-lift', panelOpen ? Math.max(0, distance) + 'px' : '0px');
-    bar.classList.toggle('is-stuck', phone.matches && distance <= 1);
+    bar.style.setProperty('--toolbar-lift', panelOpen ? toolbarLift + 'px' : '0px');
+    bar.classList.toggle('is-stuck', stuck);
     document.documentElement.classList.toggle('project-panel-open', Boolean(panelOpen));
   }
 
-  function queuePosition() {
-    if (scrollFrame === undefined) scrollFrame = requestAnimationFrame(positionToolbar);
+  function measureToolbar() {
+    scrollFrame = undefined;
+    const stickyTop = parseFloat(getComputedStyle(bar).top) || 0;
+    const distance = marker.getBoundingClientRect().bottom - stickyTop;
+    toolbarLift = Math.max(0, distance);
+    stuck = phone.matches && distance <= 1;
+    positionToolbar();
   }
 
-  new MutationObserver(queuePosition).observe(bar, {
+  function queuePosition() {
+    if (scrollFrame === undefined) scrollFrame = requestAnimationFrame(measureToolbar);
+  }
+
+  // Menu toggles use cached geometry in the same frame; scrolling refreshes it.
+  new MutationObserver(positionToolbar).observe(bar, {
     subtree: true, attributes: true, childList: true, attributeFilter: ['aria-expanded', 'open', 'inert'],
   });
   window.addEventListener('scroll', queuePosition, {passive: true});
@@ -42,5 +51,5 @@
       bar.querySelector('.article-toc[open]:not([inert])') && bar.querySelector('.article-toc-toggle').click();
     }
   }, {passive: true});
-  positionToolbar();
+  measureToolbar();
 })();

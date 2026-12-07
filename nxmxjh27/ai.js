@@ -590,6 +590,8 @@
   }
   toggle.addEventListener('pointerleave',()=>toggle.classList.remove('is-hover-paused'));
   toggle.addEventListener('click',event=>{
+    event.preventDefault();
+    event.stopPropagation();
     if(event.detail>0)toggle.classList.add('is-hover-paused');
     target?requestClose():requestOpen();
   });
