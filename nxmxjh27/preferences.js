@@ -1,5 +1,6 @@
 (() => {
   const root = document.documentElement;
+  const integrated = root.classList.contains('academic-nanxing');
   // A dialog can move focus after a tap and still match :focus-visible.
   document.addEventListener('pointerdown', () => root.classList.add('using-pointer'), true);
   document.addEventListener('keydown', event => {
@@ -9,7 +10,7 @@
   }, true);
   const panel = document.getElementById('preferences-panel') || document.querySelector('.settings-page');
   const trigger = document.querySelector('.settings-trigger');
-  const options = {font:['song','kai','system'],color:['purple','ink','blue']};
+  const options = {font:['song','kai','system'],color:[...(integrated?['site']:[]),'purple','ink','blue']};
   function apply(name,value,save=false) {
     if (!options[name].includes(value)) value=options[name][0];
     root.dataset[name]=value;
@@ -63,7 +64,7 @@
   function setMenu(show){
     menu.setAttribute('aria-expanded',String(show));
     root.classList.toggle('member-menu-open',show);
-    content.inert=show;
+    if (!integrated) content.inert=show;
     if(!show){
       open(false);
       requestAnimationFrame(updateBar);
@@ -71,6 +72,11 @@
   }
   menu.addEventListener('click',()=>setMenu(menu.getAttribute('aria-expanded')!=='true'));
   document.querySelector('.ai-nav-entry').addEventListener('click',()=>setMenu(false));
+  if(integrated)document.addEventListener('pointerdown',event=>{
+    if(menu.getAttribute('aria-expanded')==='true' && !event.target.closest('.nav-controls')){
+      setMenu(false);
+    }
+  });
   const compact=matchMedia('(max-width:640px)');
   const topOnly=document.getElementById('nav-top-only');
   const bar=menu.closest('.topbar');
@@ -80,7 +86,7 @@
   function measureThreshold(){
     if(!compact.matches || !title)return;
     // Measure the resting capsule edge even while the bar is sliding out.
-    const capsuleBottom=menu.getBoundingClientRect().bottom-bar.getBoundingClientRect().top;
+    const capsuleBottom=integrated?bar.offsetHeight:menu.getBoundingClientRect().bottom-bar.getBoundingClientRect().top;
     mobileHideOffset=Math.max(2,window.scrollY+title.getBoundingClientRect().top-capsuleBottom);
   }
   function updateBar(){
@@ -92,6 +98,7 @@
     if(bar.inert===hide)return;
     if(hide)setMenu(false);
     bar.inert=hide;
+    if (integrated) bar.closest('.project-sidebar').classList.toggle('top-only-hidden',hide);
   }
   function restoreNavPreference(){
     let saved=null;

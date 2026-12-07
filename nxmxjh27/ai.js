@@ -316,11 +316,24 @@
       gl = null; dialog.classList.add('nx-ai-no-webgl');
     }
   }
+  const integratedBar = document.querySelector('.academic-nanxing .topbar');
+  let exitLift = 0;
+  let appliedLift = 0;
+  let exitShift = 0;
+  let appliedShift = 0;
   function measure() {
     layoutVisibleViewport();
     const rect = toggle.getBoundingClientRect(), bounds=dialog.getBoundingClientRect();
-    const x = (rect.x-bounds.x + rect.width / 2)/uiZoom, y = (rect.y-bounds.y + rect.height / 2)/uiZoom;
+    const x = (rect.x-bounds.x + rect.width / 2)/uiZoom - appliedShift;
+    const y = (rect.y-bounds.y + rect.height / 2)/uiZoom + appliedLift;
     const width = dialog.clientWidth || innerWidth, height = dialog.clientHeight || innerHeight;
+    if (integratedBar) {
+      const phone = matchMedia('(max-width:640px)').matches;
+      const inset = phone ? parseFloat(getComputedStyle(integratedBar).top)
+        : parseFloat(getComputedStyle(dialog).getPropertyValue('--nx-ai-corner'));
+      exitLift = y - rect.height / (2 * uiZoom) - inset;
+      exitShift = phone ? 0 : width - inset - rect.width / (2 * uiZoom) - x;
+    }
     geometry = {x, y, width, height, radius: Math.hypot(Math.max(x,width-x)/width, Math.max(y,height-y)/height) + .08};
     // Cap fill rate on high-DPI phones and large displays without softening the UI.
     const scale = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(800000 / (width * height)));
@@ -381,7 +394,13 @@
   const smooth = (a,b,value) => { const p=clamp((value-a)/(b-a)); return p*p*(3-2*p); };
   function render(now) {
     if (!geometry) return;
-    const {x,y,width,height,radius} = geometry;
+    const {width,height,radius} = geometry;
+    const buttonProgress = smooth(0, .9, progress);
+    appliedLift = exitLift * buttonProgress;
+    appliedShift = exitShift * buttonProgress;
+    if (integratedBar) toggle.style.translate = `${appliedShift}px ${-appliedLift}px`;
+    const x = geometry.x + appliedShift;
+    const y = geometry.y - appliedLift;
     const travel=buttonTravel(progress);
     const glow=glowStarted ? 1-smooth(500,1000,now-glowStarted) : 1;
     const r = 18 / width + radius * travel;
@@ -414,6 +433,8 @@
     }
   }
   function finishClose() {
+    toggle.style.removeProperty('translate');
+    exitLift = appliedLift = exitShift = appliedShift = 0;
     anchor.after(toggle); entrySpace.remove();
     document.documentElement.classList.remove('nx-ai-active','nx-ai-open');
     if(lightThemeColor)lightThemeColor.content=previousThemeColor;

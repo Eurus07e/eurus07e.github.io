@@ -1,3 +1,4 @@
+const transitionReaderTools = update => update();
 const articleToc = document.querySelector('.article-toc');
 if (articleToc) {
   articleToc.open = false;
@@ -161,6 +162,7 @@ if (articleToc) {
 
 // Use the same outline control and links at every viewport width.
 (() => {
+  const integrated = document.documentElement.classList.contains('academic-nanxing');
   const tools = document.querySelector('.worklist-tools');
   const title = document.querySelector('.worklist-title');
   const button = title.querySelector('.article-toc-toggle');
@@ -168,6 +170,8 @@ if (articleToc) {
   const outline = document.querySelector('.article-toc');
   const content = outline.querySelector('.worklist-outline-content');
   const mobile = matchMedia('(max-width:640px)');
+  const rail = document.querySelector('.project-outline');
+  const wide = matchMedia('(min-width:960px)');
   const menu = document.querySelector('.nav-menu-toggle');
 
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -209,11 +213,13 @@ if (articleToc) {
       tools.append(outline);
     } else {
       title.append(button);
-      title.closest('header').after(outline);
+      if (rail && wide.matches) rail.append(outline);
+      else title.closest('header').after(outline);
     }
   }
   placeOutline();
   mobile.addEventListener('change', placeOutline);
+  if (rail) wide.addEventListener('change', placeOutline);
 
   button.addEventListener('click', event => {
     if (!mobile.matches) return;
@@ -232,7 +238,7 @@ if (articleToc) {
   const nav = menu.closest('nav');
   nav.addEventListener('click', event => {
     const link = event.target.closest('a[href]');
-    if (!mobile.matches || reduceMotion.matches || !link || event.defaultPrevented ||
+    if (integrated || !mobile.matches || reduceMotion.matches || !link || event.defaultPrevented ||
         event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || link.target ||
         link.pathname === location.pathname) return;
     event.preventDefault();

@@ -388,8 +388,8 @@ body:is(.member-home,.member-reading) a:hover{text-decoration:none}
 @media(max-width:640px){
  .nav-menu-toggle{display:grid;place-content:center;gap:4px;padding:0;width:var(--nav-height);height:var(--nav-height);border:0;background:transparent;color:var(--ink);cursor:pointer}
  .nav-menu-toggle span{position:relative;left:-2px;display:block;width:20px;height:2px;background:currentColor;transition:transform .22s ease}
- .nav-menu-toggle[aria-expanded="true"] span:first-child{transform:translateY(3px) rotate(45deg)}
- .nav-menu-toggle[aria-expanded="true"] span:last-child{transform:translateY(-3px) rotate(-45deg)}
+ .nav-menu-toggle[aria-expanded="true"] span:empty:first-child{transform:translateY(3px) rotate(45deg)}
+ .nav-menu-toggle[aria-expanded="true"] span:empty:last-child{transform:translateY(-3px) rotate(-45deg)}
  .member-nav .nav-items{display:flex;visibility:hidden;opacity:0;pointer-events:none;transform:translateY(-8px);transition:opacity .19s ease,transform .25s cubic-bezier(.2,.75,.25,1),visibility 0s linear .25s;position:fixed;inset:100% 0 auto;height:calc(100dvh - 100%);padding:20px max(30px,env(safe-area-inset-left)) 30px;overflow-y:auto;overscroll-behavior:contain;background:transparent;align-items:flex-start;flex-direction:column;gap:4px}
  .nav-menu-toggle[aria-expanded="true"]+.nav-items{visibility:visible;opacity:1;pointer-events:auto;transform:none;transition-delay:0s}
  .nav-items>*{opacity:0;transform:translateY(-5px);transition:opacity .15s ease,transform .2s ease-out}
