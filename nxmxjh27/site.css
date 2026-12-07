@@ -499,9 +499,9 @@ button { font: inherit; }
   html.pointer-input :is(a, button, summary):focus { outline: none; box-shadow: none; }
   :is(#blogSearchPanel, #articleFind) {
     position: fixed;
-    top: calc(var(--search-viewport-top, 0px) + max(var(--search-anchor-top, 12px), 12px + env(safe-area-inset-top)));
+    top: calc(var(--keyboard-pan, 0px) + 12px + env(safe-area-inset-top));
   }
-  #articleFind { top: calc(var(--search-viewport-top, 0px) + max(var(--search-anchor-top, 62px), 62px + env(safe-area-inset-top))); }
+  #articleFind { top: calc(var(--keyboard-pan, 0px) + 62px + env(safe-area-inset-top)); }
   :is(#blogSearchPanel, #articleFind) button {
     box-sizing: border-box; flex: 0 0 30px; width: 30px; height: 30px;
     padding: 0; border-radius: 50%; overflow: hidden;
@@ -540,7 +540,7 @@ button { font: inherit; }
   .reader-tools .article-toc {
     inset: auto;
     --outline-anchor-top: calc(62px + env(safe-area-inset-top));
-    top: calc(var(--outline-viewport-top, 0px) + var(--outline-anchor-top, 62px));
+    top: var(--outline-anchor-top);
     right: max(12px, (100vw - 760px) / 2);
     width: min(calc(100vw - 24px), 760px);
     border-radius: 20px;
@@ -565,11 +565,11 @@ button { font: inherit; }
   body:has(:is(#articleFind,#blogSearchPanel):not([hidden]),.reader-tools .article-toc[open]) .interior-header {visibility:hidden}
   body:has(#articleFind:not([hidden]),.reader-tools .article-toc[open]) .reader-tools > :is(.back-link,.reader-actions) {
     position: fixed;
-    top: calc(var(--search-viewport-top, 0px) + var(--tools-top));
+    top: calc(var(--keyboard-pan, 0px) + var(--tools-top));
     translate: none;
     transition: none;
   }
-  body:has(#articleFind:not([hidden]),.reader-tools .article-toc[open]) .reader-tools {height:44px}
+  body:has(#articleFind:not([hidden]),.reader-tools .article-toc[open]) .reader-tools {position:relative; top:auto; height:44px}
   body:has(#articleFind:not([hidden]),.reader-tools .article-toc[open]) .reader-tools > .back-link {left:var(--find-edge,8px)}
   body:has(#articleFind:not([hidden]),.reader-tools .article-toc[open]) .reader-tools > .reader-actions {right:var(--find-edge,8px)}
   .interior-header {transition:opacity 160ms ease, visibility 160ms}

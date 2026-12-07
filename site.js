@@ -375,15 +375,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const viewport = window.visualViewport;
   function placeOutline() {
     if (!mobileTouch.matches || !tools.isConnected || !articleToc.open) return;
-    const visibleTop = Math.max(0, viewport?.offsetTop || 0);
     const height = viewport?.height || innerHeight;
-    document.documentElement.style.setProperty('--search-viewport-top', visibleTop + 'px');
-    articleToc.style.setProperty('--outline-viewport-top', visibleTop + 'px');
     articleToc.style.setProperty('--outline-viewport-height', height + 'px');
   }
   articleToc.addEventListener('toggle', () => { position(); placeOutline(); });
   viewport?.addEventListener('resize', placeOutline);
-  viewport?.addEventListener('scroll', placeOutline, {passive:true});
   // A swipe outside the panel dismisses it and keeps native Safari scrolling intact.
   function dismissOutlineOnScroll(event) {
     if (mobileTouch.matches && articleToc.open && !articleToc.contains(event.target)) dismiss();
@@ -416,15 +412,25 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!bar) return;
   const trigger = document.querySelector('.article-find-toggle');
   const viewport = window.visualViewport;
+  const input = bar.querySelector('input');
   let frame = 0;
+  let pan = 0;
+  function keyboardVisible() {
+    // Safari can keep the field focused after dismissal. Ignore browser chrome
+    // and pinch zoom, both of which also change the visual viewport.
+    return mobileTouch.matches && !bar.hidden && document.activeElement === input &&
+      viewport && Math.abs(viewport.scale - 1) < 0.01 && innerHeight - viewport.height > 120;
+  }
   function placeSearch() {
     frame = 0;
-    if (bar.hidden) return;
-    if (mobileTouch.matches) {
-      const top = Math.max(0, viewport?.offsetTop || 0);
-      document.documentElement.style.setProperty('--search-viewport-top', top + 'px');
-      return;
+    const next = keyboardVisible() ? Math.max(0, Math.round(viewport.offsetTop)) : 0;
+    if (next !== pan) {
+      pan = next;
+      const style = document.documentElement.style;
+      if (pan) style.setProperty('--keyboard-pan', pan + 'px');
+      else style.removeProperty('--keyboard-pan');
     }
+    if (bar.hidden || mobileTouch.matches) return;
     const anchor = trigger.closest('.reader-tools') || trigger;
     bar.style.setProperty('--find-top', anchor.getBoundingClientRect().bottom + 10 + 'px');
   }
@@ -432,9 +438,16 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!frame) frame = requestAnimationFrame(placeSearch);
   }
   new MutationObserver(placeSearch).observe(bar, {attributes:true, attributeFilter:['hidden']});
-  window.addEventListener('scroll', scheduleSearch, {passive:true});
+  input.addEventListener('focus', scheduleSearch);
+  input.addEventListener('blur', scheduleSearch);
+  window.addEventListener('pageshow', scheduleSearch);
+  window.addEventListener('scroll', () => {
+    if (!mobileTouch.matches && !bar.hidden) scheduleSearch();
+  }, {passive:true});
   window.addEventListener('resize', scheduleSearch);
-  viewport?.addEventListener('scroll', scheduleSearch, {passive:true});
+  viewport?.addEventListener('scroll', () => {
+    if (pan || keyboardVisible()) scheduleSearch();
+  }, {passive:true});
   viewport?.addEventListener('resize', scheduleSearch);
   mobileTouch.addEventListener('change', scheduleSearch);
 });
