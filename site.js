@@ -246,6 +246,45 @@ if (filterButtons.length && resultCount) {
   let category = 'all', timer, composing = false, matchCase = false;
   const toggle = document.querySelector('.blog-search-toggle');
   const panel = document.getElementById('blogSearchPanel');
+  const filters = document.querySelector('.filters');
+  // Save per history entry, including when the browser discards the document.
+  // Do not put private search text in URLs or reopen the keyboard on return.
+  function saveArchive() {
+    const archive = {
+      category, query: input.value, matchCase, open: !panel.hidden,
+      top: scrollY, left: filters.scrollLeft, rail: filters.scrollTop
+    };
+    history.replaceState({ ...history.state, archive }, '');
+    return archive;
+  }
+  window.addEventListener('pagehide', saveArchive);
+  // The article's return link creates a new entry, unlike browser Back.
+  const returnKey = 'archive-return:' + location.pathname;
+  document.querySelector('.archive-results').addEventListener('click', event => {
+    const link = event.target.closest('.archive-copy a');
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const archive = saveArchive();
+    try {
+      sessionStorage.setItem(returnKey, JSON.stringify({ article: link.href, archive }));
+    } catch { /* History restoration still works with storage disabled. */ }
+  });
+  let saved = history.state?.archive;
+  try {
+    const previous = JSON.parse(sessionStorage.getItem(returnKey));
+    sessionStorage.removeItem(returnKey);
+    if (!saved && previous?.article === document.referrer) saved = previous.archive;
+  } catch { /* Private browsing can restrict storage. */ }
+  if (saved && filterButtons.some(button => button.dataset.filter === saved.category)) {
+    category = saved.category;
+    matchCase = saved.matchCase;
+    caseButton.setAttribute('aria-pressed', String(matchCase));
+    input.value = saved.query;
+    panel.hidden = !saved.open;
+    toggle.setAttribute('aria-expanded', String(saved.open));
+    updateResults();
+    filters.scrollTo({ left: saved.left, top: saved.rail, behavior: 'instant' });
+    scrollTo({ top: saved.top, behavior: 'instant' });
+  }
   function closeSearch(restoreFocus = true) {
     clearTimeout(timer);
     composing = false;
@@ -265,7 +304,7 @@ if (filterButtons.length && resultCount) {
     });
     document.querySelector('[data-search-close]').addEventListener('click', event => closeSearch(!mobileTouch.matches || event.detail === 0));
     document.addEventListener('click', event => {
-      if (mobileTouch.matches && event.target.closest('.filters, .archive-copy a')) return;
+      if (event.target.closest('.filters, .archive-copy a')) return;
       if (!panel.hidden && !panel.contains(event.target) && !toggle.contains(event.target)) closeSearch(false);
     });
     document.addEventListener('keydown', event => {
