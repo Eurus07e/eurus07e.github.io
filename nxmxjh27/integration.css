@@ -398,3 +398,12 @@
   .academic-nanxing .nx-ai { --nx-ai-corner: 16px; }
   .academic-nanxing .nx-ai.has-conversation .nx-ai-restart { top: var(--nx-ai-corner); }
 }
+
+.academic-nanxing [data-project-page="work-list"] .article-body {
+  --table-paper: var(--canvas);
+  --table-border: var(--soft-line);
+  --table-head: var(--surface);
+}
+@media (max-width: 767px) {
+  .academic-nanxing [data-project-page="work-list"] .article-body { --table-padding: 5px 4px; }
+}

@@ -719,24 +719,26 @@ button { font: inherit; }
   }
 }
 
-/* Blog article tables */
-:where(html:not(.academic-nanxing) .post-page) .article-body table {
-  --table-edge: color-mix(in srgb, var(--page-border) 90%, var(--page-paper));
-  --table-rule: color-mix(in srgb, var(--page-border) 66%, var(--page-paper));
-  border: 1px solid var(--table-edge);
-  border-radius: 10px;
-  corner-shape: squircle;
-  border-collapse: separate;
-  border-spacing: 0;
-  background: var(--page-paper);
+/* Article tables share the same grid in the blog and Nanxing Work List. */
+:is(:where(html:not(.academic-nanxing)) .post-page, .academic-nanxing [data-project-page="work-list"]) .article-body {
+  table {
+    --table-edge: color-mix(in srgb, var(--table-border, var(--page-border)) 90%, var(--table-paper, var(--page-paper)));
+    --table-rule: color-mix(in srgb, var(--table-border, var(--page-border)) 66%, var(--table-paper, var(--page-paper)));
+    border: 1px solid var(--table-edge);
+    border-radius: 10px;
+    corner-shape: squircle;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: var(--table-paper, var(--page-paper));
+    overflow: auto;
+  }
+  :is(th, td) { border: 0; padding: var(--table-padding, 7px 12px); }
+  tr > * + * { border-inline-start: 1px solid var(--table-rule); }
+  tbody tr + tr > *, thead + tbody > tr:first-child > * { border-block-start: 1px solid var(--table-rule); }
+  th {
+    background: linear-gradient(var(--table-head, var(--page-block)), color-mix(in srgb, var(--table-head, var(--page-block)) 82%, var(--table-border, var(--page-border))));
+  }
 }
-:where(html:not(.academic-nanxing) .post-page) .article-body :is(th, td) {
-  border: 0;
-  padding: 7px 12px;
-}
-:where(html:not(.academic-nanxing) .post-page) .article-body tr > * + * { border-inline-start: 1px solid var(--table-rule); }
-:where(html:not(.academic-nanxing) .post-page) .article-body tbody tr + tr > *, :where(html:not(.academic-nanxing) .post-page) .article-body thead + tbody > tr:first-child > * { border-block-start: 1px solid var(--table-rule); }
-:where(html:not(.academic-nanxing) .post-page) .article-body th {background: linear-gradient(var(--page-block), color-mix(in srgb,var(--page-block) 82%,var(--page-border)));}
 @media (max-width: 650px) {
-  :where(html:not(.academic-nanxing) .post-page) .article-body :is(th,td) {padding: 7px 10px;}
+  .post-page .article-body { --table-padding: 7px 10px; }
 }
