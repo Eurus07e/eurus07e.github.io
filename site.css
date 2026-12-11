@@ -708,8 +708,13 @@ button { font: inherit; }
     color: inherit;
     -webkit-text-fill-color: currentColor;
   }
-  .article-body mjx-container[display="true"] math {
-    width: max-content;
+  /* Let an ordinary HTML box center the complete equation. Oversized
+     equations start at the scroll origin and remain reachable at both ends. */
+  .article-body mjx-container[display="true"] > mjx-assistive-mml:has(> math) {
+    display: block !important;
+    width: max-content !important;
+    overflow: visible !important;
+    padding: 0 !important;
     margin-inline: auto;
   }
 }
