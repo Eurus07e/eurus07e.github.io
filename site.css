@@ -718,3 +718,25 @@ button { font: inherit; }
     margin-inline: auto;
   }
 }
+
+/* Blog article tables */
+:where(html:not(.academic-nanxing) .post-page) .article-body table {
+  --table-edge: color-mix(in srgb, var(--page-border) 90%, var(--page-paper));
+  --table-rule: color-mix(in srgb, var(--page-border) 66%, var(--page-paper));
+  border: 1px solid var(--table-edge);
+  border-radius: 10px;
+  corner-shape: squircle;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--page-paper);
+}
+:where(html:not(.academic-nanxing) .post-page) .article-body :is(th, td) {
+  border: 0;
+  padding: 7px 12px;
+}
+:where(html:not(.academic-nanxing) .post-page) .article-body tr > * + * { border-inline-start: 1px solid var(--table-rule); }
+:where(html:not(.academic-nanxing) .post-page) .article-body tbody tr + tr > *, :where(html:not(.academic-nanxing) .post-page) .article-body thead + tbody > tr:first-child > * { border-block-start: 1px solid var(--table-rule); }
+:where(html:not(.academic-nanxing) .post-page) .article-body th {background: linear-gradient(var(--page-block), color-mix(in srgb,var(--page-block) 82%,var(--page-border)));}
+@media (max-width: 650px) {
+  :where(html:not(.academic-nanxing) .post-page) .article-body :is(th,td) {padding: 7px 10px;}
+}
