@@ -690,3 +690,26 @@ button { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .interior-header { transition: none; }
 }
+
+/* Mobile readers can paint the embedded MathML as text, including when the
+   browser adjusts page colors independently of the system theme. */
+@media screen and (any-pointer: coarse), screen and (max-width: 650px) {
+  .article-body mjx-container:has(> mjx-assistive-mml > math) > svg {
+    display: none;
+  }
+  .article-body mjx-container > mjx-assistive-mml:has(> math) {
+    display: contents !important;
+    position: static !important;
+    clip: auto !important;
+    user-select: text !important;
+    -webkit-user-select: text !important;
+  }
+  .article-body mjx-container math {
+    color: inherit;
+    -webkit-text-fill-color: currentColor;
+  }
+  .article-body mjx-container[display="true"] math {
+    width: max-content;
+    margin-inline: auto;
+  }
+}
