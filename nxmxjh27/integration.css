@@ -6,7 +6,7 @@
   --site-link-hover: #19466f;
   --site-line: #b8b8b8;
   --site-soft-line: #e2e4e6;
-  --date: #bf864a;
+  --date: #956431;
 }
 .academic-nanxing[data-color="site"] {
   --member-font: var(--site-font);
@@ -54,7 +54,7 @@
 .academic-nanxing .member-nav .settings-trigger {
   padding-inline: 9px;
   color: var(--site-link);
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   pointer-events: auto;
 }
 .academic-nanxing .nav-items a[aria-current="page"],
@@ -289,7 +289,7 @@
     overflow: auto;
     gap: 2px;
     background: transparent;
-    border-radius: 20px;
+    border-radius: var(--radius-panel);
     /* Move the glass once with the toolbar; only fade the panel itself. */
     transform: none;
     transition: opacity 160ms ease, visibility 0s linear 160ms;
@@ -311,7 +311,7 @@
     width: 100%;
     min-height: 44px;
     padding-inline: 12px;
-    border-radius: 11px;
+    border-radius: var(--radius-row);
     font-size: 15px;
     font-weight: 400;
   }
@@ -342,11 +342,11 @@
   .academic-nanxing {
     --site-ink: #ececef;
     --site-muted: #b3b8bf;
-    --site-link: #a5c9ed;
+    --site-link: #a0c6eb;
     --site-link-hover: #d6eaff;
     --site-line: #505257;
     --site-soft-line: #36383d;
-    --date: #d2a872;
+    --date: #d6ab78;
     --canvas: #191b1e;
     --surface: #23252a;
   }
