@@ -2,9 +2,149 @@
 (() => {
   'use strict';
   const materials = [...document.querySelectorAll('.nx-glass')];
-  if (!materials.length || !window.ResizeObserver) return;
+  const blog = document.querySelector('.blog-page, .post-page') && !materials.length;
+  const nativeLens = CSS.supports('selector(::-webkit-scrollbar)') && !CSS.supports('font: -apple-system-body')
+    && CSS.supports('backdrop-filter', 'url("#lens")');
+  if (!window.ResizeObserver || (!materials.length && !blog)) return;
   const reduced = matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
+  // Some desktop WebKit surfaces accept backdrop-filter but never paint it.
+  // Keep iOS on compositor blur. Only the affected path needs a local replica.
+  const copies = !nativeLens && CSS.supports('-webkit-backdrop-filter: blur(1px)') &&
+    !CSS.supports('-webkit-touch-callout: none') && window.IntersectionObserver;
+  const controls = '#articleFind,#blogSearchPanel,.reader-tools .back-link,.reader-actions,.reader-tools .article-toc';
+  if (copies) document.addEventListener('DOMContentLoaded', installCopies);
+  if (blog && !nativeLens) return;
+
+  function installCopies() {
+    const nearby = new Set(), layers = new Map();
+    const blocks = '.article-body > *, .article-header, .archive-heading, .archive-intro, .archive-entry, .filter-rail, .result-count, .member-title, .resource-row, .home-section > h2';
+    const visible = new IntersectionObserver(entries => {
+      for (const {target, isIntersecting} of entries) {
+        if (isIntersecting) nearby.add(target);
+        else nearby.delete(target);
+      }
+      scheduleCopy();
+    }, {rootMargin:'64px'});
+    for (const block of document.querySelectorAll(blocks)) visible.observe(block);
+
+    // Only copy inert typography, never ids, handlers, controls, embeds or scripts.
+    // Shadow DOM keeps the fragments out of site queries and the search index.
+    function fragment(source) {
+      const copy = document.createElement('div');
+      const body = source.closest('.article-body');
+      if (body) copy.className = 'article-body';
+      function copyText(node) {
+        if (node.nodeType === Node.TEXT_NODE) return node.cloneNode();
+        if (node.nodeType !== Node.ELEMENT_NODE || node.matches('script,style,link,iframe,object,embed,video,audio,form,button,input,svg,.nx-glass,.reader-tools')) return null;
+        if (node.matches('img') && node.complete && node.naturalWidth) {
+          const bitmap = document.createElement('canvas');
+          bitmap.width = node.clientWidth;
+          bitmap.height = node.clientHeight;
+          bitmap.getContext('2d')?.drawImage(node,0,0,bitmap.width,bitmap.height);
+          return bitmap;
+        }
+        const tag = /^(p|h[1-6]|span|div|ol|ul|li|strong|b|em|i|a|code|pre|blockquote|br|table|thead|tbody|tr|th|td|time|small|summary|details)$/;
+        const out = document.createElement(tag.test(node.localName) ? node.localName : 'span');
+        for (const name of ['class','lang','open','colspan','rowspan']) {
+          if (node.hasAttribute(name)) out.setAttribute(name,node.getAttribute(name));
+        }
+        for (const child of node.childNodes) {
+          const part = copyText(child);
+          if (part) out.append(part);
+        }
+        return out;
+      }
+      const el = copyText(source) || document.createElement('span');
+      el.style.cssText = 'margin:0;position:static';
+      copy.style.cssText = 'position:absolute;left:0;top:0';
+      copy.append(el);
+      return copy;
+    }
+    function add(layer) {
+      if (layers.has(layer)) return layers.get(layer);
+      const crop = document.createElement('div');
+      crop.className = 'glass-copy';
+      crop.inert = true;
+      crop.setAttribute('aria-hidden','true');
+      const root = crop.attachShadow({mode:'closed'});
+      const surface = document.createElement('div');
+      surface.style.cssText = 'position:absolute;inset:-64px;pointer-events:none;filter:saturate(1.41) blur(var(--glass-blur));color:var(--ink);font:' + getComputedStyle(document.body).font;
+      for (const sheet of document.querySelectorAll('link[rel=stylesheet]')) root.append(sheet.cloneNode());
+      root.append(surface);
+      layer.prepend(crop);
+      const item = {crop,surface,parts:new Map()};
+      layers.set(layer,item);
+      return item;
+    }
+    let pending = 0;
+    function scheduleCopy() {
+      if (!pending) pending = requestAnimationFrame(draw);
+    }
+    function draw() {
+      pending = 0;
+      const active = new Map();
+      if (!reduced.matches) {
+        for (const layer of document.querySelectorAll(blog ? controls : '.nx-glass')) {
+          if (layer.matches('.article-toc') && !matchMedia('(pointer:coarse)').matches) continue;
+          if (layer.closest('dialog') || !layer.offsetWidth || !layer.offsetHeight) continue;
+          if (getComputedStyle(layer).visibility === 'hidden') continue;
+          if (layer.matches('.reader-tools .back-link,.reader-actions') && !layer.closest('.is-stuck,.reader-tools:has([open])')) continue;
+          active.set(layer,layer.getBoundingClientRect());
+        }
+      }
+      for (const [layer,{crop}] of layers) if (!active.has(layer)) {
+        crop.remove();
+        layers.delete(layer);
+      }
+      if (!active.size) return;
+      const regions = [...nearby].map(n => [n,n.getBoundingClientRect()]);
+      for (const [layer,box] of active) {
+        const {surface,parts} = add(layer);
+        const stale = new Set(parts.keys());
+        for (const [source,r] of regions) {
+          if (!r.width || r.bottom < box.top-64 || r.top > box.bottom+64 || r.left > box.right+64 || r.right < box.left-64) continue;
+          stale.delete(source);
+          let part = parts.get(source);
+          if (!part) {
+            // Bound work even for very long tables or equation-heavy sections.
+            if (source.contains(layer) || source.getElementsByTagName('*').length > 450 || source.textContent.length > 16000) continue;
+            part = fragment(source);
+            surface.append(part);
+            parts.set(source,part);
+          }
+          part.style.width = r.width+'px';
+          part.style.transform = 'translate('+(r.left-box.left+64)+'px,'+(r.top-box.top+64)+'px)';
+        }
+        for (const node of stale) {
+          parts.get(node).remove();
+          parts.delete(node);
+        }
+      }
+    }
+    document.documentElement.classList.add('glass-copies');
+    document.addEventListener('scroll',scheduleCopy,{passive:true,capture:true});
+    window.addEventListener('resize',scheduleCopy,{passive:true});
+    for (const event of ['toggle','transitionend','animationend','input']) document.addEventListener(event,scheduleCopy,true);
+    const changes = new MutationObserver(records => {
+      for (const {target} of records) {
+        const source = (target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement)?.closest(blocks);
+        if (!source) continue;
+        for (const {parts} of layers.values()) {
+          parts.get(source)?.remove();
+          parts.delete(source);
+        }
+      }
+      scheduleCopy();
+    });
+    const list = document.querySelector('.archive-list');
+    if (list) changes.observe(list,{subtree:true,childList:true,characterData:true});
+    const state = new MutationObserver(scheduleCopy);
+    state.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','hidden','open','aria-expanded']});
+    reduced.addEventListener('change',scheduleCopy);
+    scheduleCopy();
+  }
+
   const svgNS = 'http://www.w3.org/2000/svg';
   function svg(tag, attrs = {}) {
     const node = document.createElementNS(svgNS, tag);
@@ -51,7 +191,8 @@
         image.data[i + 1] = 128 + 127 * ry;
         // Blue controls diffusion across the flat face. Alpha clips the optical footprint.
         image.data[i + 2] = 255 * Math.min(1, Math.max(0, inside / (lip * .68)));
-        image.data[i + 3] = 255 * Math.min(1, Math.max(0, inside + .5));
+        // CSS clips native lenses. Keep the outside neutral to avoid corner streaks.
+        image.data[i + 3] = nativeLens ? 255 : 255 * Math.min(1, Math.max(0, inside + .5));
       }
     }
     ctx.putImageData(image, 0, 0);
@@ -62,9 +203,7 @@
   let serial = 0;
   // WebKit and Gecko accept the URL syntax even on versions that don't paint a
   // backdrop displacement. In those engines, displace the visible reader blocks.
-  const nativeLens = CSS.supports('selector(::-webkit-scrollbar)') && !CSS.supports('font: -apple-system-body');
   const mobile = matchMedia('(max-width:640px), (pointer:coarse)');
-  const integrated = document.documentElement.classList.contains('academic-nanxing');
   const reader = document.querySelector('body > .page');
   const bar = document.querySelector('.topbar');
   const dialog = document.getElementById('nx-ai');
@@ -99,7 +238,7 @@
         sx,0,0,0,.5-sx*128/255, 0,sy,0,0,.5-sy*128/255, 0,0,1,0,0, 0,0,0,0,1
       ].join(' ')}));
       const blur = Math.max(...hits.map(({lens}) => lens.blur));
-      optics(filter, 22 / unit, [blur / rect.width, blur / rect.height].join(' '));
+      optics(filter, Math.max(...hits.map(({lens}) => lens.bend)) / unit, [blur / rect.width, blur / rect.height].join(' '));
       mix(filter, 'optics', 'SourceGraphic', 'footprint', 'result');
       defs.append(filter);
       source = {filter, maps, key};
@@ -152,7 +291,7 @@
     if (!nativeLens && !mobile.matches && !pending) pending = requestAnimationFrame(syncSources);
   }
   function observeDesktopSources() {
-    if (nativeLens || mobile.matches || !reader || !window.IntersectionObserver) return;
+    if (copies || nativeLens || mobile.matches || !reader || !window.IntersectionObserver) return;
     // Keep the filter raster bounded, even for a long WorkList. No copied DOM,
     // screenshots, continual animation loop or layout scan of the entire article.
     const candidates = reader.querySelectorAll('.member-title,.article-header,.article-body > :not(table,ul,ol),.article-body li,.article-body tr,.resource-row,.file-group > h2,.home-section > h2,.member-footer,.settings-content');
@@ -196,18 +335,16 @@
     const style = getComputedStyle(layer);
     const radius = Math.min(parseFloat(style.borderTopLeftRadius), width / 2, height / 2);
     const depth = Number(style.getPropertyValue('--glass-depth'));
+    const bend = Number(style.getPropertyValue('--glass-bend'));
     const blur = parseFloat(style.getPropertyValue('--glass-blur'));
     const old = lenses.get(layer);
-    if (!reduced.matches && old && old.width === width && old.height === height && old.radius === radius && old.depth === depth && old.mobile === mobile.matches) return;
+    if (!reduced.matches && old && old.width === width && old.height === height && old.radius === radius && old.depth === depth && old.blur === blur && old.bend === bend && old.mobile === mobile.matches) return;
     old?.filter?.remove();
     lenses.delete(layer);
     layer.style.removeProperty('--glass-lens');
     layer.classList.remove('has-optics');
-    // On touch screens the compositor samples the current frame. Never attach a
-    // delayed filter to scrolling text. Large menus use the built-in blur directly.
-    // The integrated toolbar moves with its menu. Native blur keeps that entire
-    // touch animation on the compositor without first-use SVG filter raster work.
-    if (mobile.matches && (integrated || !nativeLens || depth > 7)) return;
+    // Never attach a delayed source filter to touch-scrolled text.
+    if (copies || (mobile.matches && !nativeLens)) return;
     if (width && height && radius && depth && !reduced.matches) {
       const url = bevelMap(width, height, radius, depth);
       if (url) {
@@ -216,19 +353,35 @@
         if (nativeLens) {
           filter = svg('filter', {id, x:'0', y:'0', width:'100%', height:'100%', 'color-interpolation-filters':'sRGB'});
           filter.append(svg('feImage', {href:url, x:'0', y:'0', width, height, preserveAspectRatio:'none', result:'field'}));
-          if (mobile.matches) {
-            filter.append(svg('feDisplacementMap', {in:'SourceGraphic', in2:'field', scale:22, xChannelSelector:'R', yChannelSelector:'G'}));
-          } else {
-            optics(filter, 22, blur);
-          }
+          filter.append(svg('feDisplacementMap', {in:'SourceGraphic', in2:'field', scale:bend, xChannelSelector:'R', yChannelSelector:'G'}));
           defs.append(filter);
           layer.style.setProperty('--glass-lens', 'url("#' + id + '")');
         }
-        if (!mobile.matches && (nativeLens || (window.IntersectionObserver && (bar.contains(layer) || dialog?.contains(layer))))) layer.classList.add('has-optics');
-        lenses.set(layer, {id, url, width, height, radius, depth, blur, filter, mobile:mobile.matches});
+        if (!nativeLens && window.IntersectionObserver && (bar.contains(layer) || dialog?.contains(layer))) layer.classList.add('has-optics');
+        lenses.set(layer, {id, url, width, height, radius, depth, bend, blur, filter, mobile:mobile.matches});
       }
     }
     schedule();
+  }
+  if (blog) {
+    // site.js moves the same controls between compact and wide layouts.
+    document.addEventListener('DOMContentLoaded', () => {
+      const size = new ResizeObserver(entries => entries.forEach(({target}) => measure(target)));
+      const compact = matchMedia('(max-width: 1199px)');
+      function observeControls() {
+        size.disconnect();
+        for (const layer of lenses.keys()) {
+          layer.style.removeProperty('--glass-lens');
+          lenses.get(layer).filter.remove();
+        }
+        lenses.clear();
+        document.querySelectorAll(controls).forEach(layer => size.observe(layer));
+      }
+      compact.addEventListener('change', observeControls);
+      reduced.addEventListener('change', observeControls);
+      observeControls();
+    });
+    return;
   }
   let stopObserving = observeDesktopSources();
   mobile.addEventListener('change', () => {

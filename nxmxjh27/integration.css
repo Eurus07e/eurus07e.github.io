@@ -302,9 +302,6 @@
     display: block;
     opacity: 1;
     transform: none;
-    --glass-depth: 12;
-    --glass-blur: 18px;
-    --glass-wash: var(--glass-panel-wash);
   }
   .academic-nanxing .nav-items a {
     justify-content: flex-start;
@@ -323,7 +320,6 @@
     width: min(420px, calc(100vw - 28px));
     --outline-radius: 20px;
   }
-  .academic-nanxing .worklist-tools .article-toc > .nx-glass { --glass-blur: 18px; }
   .academic-nanxing .member-title, .academic-nanxing .article-main { padding-top: 16px; }
   .academic-nanxing .home-section h2, .academic-nanxing .file-group h2 { font-size: 21px; }
   .academic-nanxing .home-section .article-body, .academic-nanxing .member-reading .article-body { font-size: 16px; line-height: 1.7; }

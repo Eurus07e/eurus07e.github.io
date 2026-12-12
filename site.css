@@ -456,36 +456,71 @@ button { font: inherit; }
 :where(a,button,summary,input,textarea,select) { -webkit-tap-highlight-color:transparent; }
 :where(input,textarea,select):focus-visible { outline:none;box-shadow:0 2px 8px #40364d24,0 7px 22px #40364d14; }
 
-:is(.reader-tools, #blogSearchPanel, #articleFind) {
-    --glass-tint: rgba(251,251,255,.365);
-    --glass-ease: 285ms cubic-bezier(.22,.68,.24,1);
-    --glass-shadow: inset 0 0 0 1px #45536c19, inset 1px .25px 1.5px #ffffff55,
-      inset -1px -.25px 1.5px #5860721e, -3px .5px 7px -3px #26344620, 3px .5px 7px -3px #26344620;
+/* A shared 14-degree light, with diffusion chosen for each reading surface. */
+:root {
+  --glass-rgb: 251 251 255;
+  --glass-ink: #354453;
+  --glass-rim: rgb(69 83 108 / 5%);
+  --glass-glint: rgb(255 255 255 / 84%);
+  --glass-return: rgb(88 96 114 / 34%);
+  --glass-ambient: -3px .5px 23px -3px rgb(38 52 70 / 24%), 3px .5px 23px -3px rgb(38 52 70 / 24%);
+  --glass-shadow: inset 0 0 0 1px var(--glass-rim),
+    inset .97px .24px 1.5px var(--glass-glint), inset -.97px -.24px 1.5px var(--glass-return),
+    var(--glass-ambient);
+  --glass-depth: 6;
+  --glass-bend: 29;
+  --glass-panel-wash: rgb(var(--glass-rgb) / 20%);
+  --glass-outline: rgb(var(--glass-rgb) / 16%);
+  --glass-toolbar: rgb(var(--glass-rgb) / 4%);
 }
-
+.reader-tools {
+  --glass-ease: 285ms cubic-bezier(.22,.68,.24,1);
+  --glass-tint: var(--glass-toolbar);
+  --glass-blur: 4px;
+}
+.reader-tools::before, .reader-tools .article-toc {
+  --glass-tint: var(--glass-outline);
+  --glass-blur: 16px;
+  --glass-bend: 22;
+}
 :is(#blogSearchPanel, #articleFind) {
+  --glass-tint: rgb(var(--glass-rgb) / 2.5%);
+  --glass-blur: 2.5px;
   position: fixed;
   top: max(calc(12px + env(safe-area-inset-top)), var(--find-top, 12px));
   right: max(12px, (100vw - 784px) / 2);
   width: min(calc(100vw - 24px), 480px);
   margin: 0;
   border: 0;
-  border-radius: 28px;
+  border-radius: 64px;
   background: var(--glass-tint);
   box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: saturate(1.24) blur(14px);
-  backdrop-filter: saturate(1.24) blur(14px);
-  color: var(--page-tool);
+  -webkit-backdrop-filter: var(--glass-lens, ) saturate(1.41) blur(var(--glass-blur));
+  backdrop-filter: var(--glass-lens, ) saturate(1.41) blur(var(--glass-blur));
+  color: var(--glass-ink);
 }
 :is(#blogSearchPanel, #articleFind) .article-find-field:focus-within { box-shadow: none; }
 :is(#blogSearchPanel, #articleFind) input {
-  appearance: none; -webkit-appearance: none;
+  appearance: none; -webkit-appearance: none; color: inherit;
   background: transparent; box-shadow: none; border-radius: 0; caret-color: var(--link);
 }
 :is(#blogSearchPanel, #articleFind) .article-find-field:focus-within > svg { color: var(--link); }
 :is(#blogSearchPanel, #articleFind) button { border-radius: 50%; }
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  :is(#blogSearchPanel, #articleFind, .reader-tools) { --glass-tint: var(--page-paper); }
+:is(#blogSearchPanel, #articleFind) output { color: var(--glass-ink); opacity: .88; }
+/* The copy is a separate clipped layer. Its outer host keeps the soft shadow. */
+.glass-copy {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  overflow: hidden; border-radius: inherit; corner-shape: inherit;
+  background: var(--canvas, var(--page-paper)); contain: strict;
+}
+.glass-copy::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: var(--glass-tint); box-shadow: var(--glass-shadow);
+}
+.reader-tools :is(.back-link,.reader-actions) > .glass-copy { opacity: 0; }
+.reader-tools:is(.is-stuck,:has([open])) :is(.back-link,.reader-actions) > .glass-copy { opacity: 1; }
+@media (max-width:1199px) and (pointer:fine) {
+  html.glass-copies .reader-tools::before { --glass-tint: rgb(var(--glass-rgb) / 90%); }
 }
 
 /* Mobile reading controls. Keep the glass on its own layer as in Nanxing. */
@@ -510,8 +545,8 @@ button { font: inherit; }
   .reader-tools .back-link::before, .reader-actions::before {
     content: ''; position: absolute; inset: 1px 0; z-index: -1; border-radius: inherit;
     background: var(--glass-tint); box-shadow: var(--glass-shadow);
-    -webkit-backdrop-filter: saturate(1.24) blur(4px);
-    backdrop-filter: saturate(1.24) blur(4px);
+    -webkit-backdrop-filter: var(--glass-lens, ) saturate(1.41) blur(var(--glass-blur));
+    backdrop-filter: var(--glass-lens, ) saturate(1.41) blur(var(--glass-blur));
     opacity: 0; transition: opacity var(--glass-ease);
   }
   .is-stuck .back-link::before, .is-stuck .reader-actions::before { opacity: 1; }
@@ -532,8 +567,8 @@ button { font: inherit; }
   .reader-tools::before {
     content: ''; position: fixed; inset: 0; z-index: -1;
     background: var(--glass-tint);
-    -webkit-backdrop-filter: saturate(1.24) blur(18px);
-    backdrop-filter: saturate(1.24) blur(18px);
+    -webkit-backdrop-filter: var(--glass-lens, ) saturate(1.41) blur(var(--glass-blur));
+    backdrop-filter: var(--glass-lens, ) saturate(1.41) blur(var(--glass-blur));
     opacity: 0; visibility: hidden;
     transition: opacity var(--glass-ease), visibility 0s 285ms;
   }
@@ -617,10 +652,10 @@ button { font: inherit; }
   .reader-tools.is-stuck :is(.back-link,.reader-actions),
   .reader-tools:has([open]) :is(.back-link,.reader-actions) {
     background: var(--glass-tint);
-    -webkit-backdrop-filter: saturate(1.24) blur(4px);
-    backdrop-filter: saturate(1.24) blur(4px);
+    -webkit-backdrop-filter: var(--glass-lens, ) saturate(1.41) blur(var(--glass-blur));
+    backdrop-filter: var(--glass-lens, ) saturate(1.41) blur(var(--glass-blur));
   }
-  /* Keep the original glass tint and blur without a parent mask. */
+  /* Keep the outline blur on the panel without a parent mask. */
   .reader-tools .article-toc {
     inset: auto;
     --outline-anchor-top: calc(62px + env(safe-area-inset-top));
@@ -630,8 +665,8 @@ button { font: inherit; }
     border-radius: 20px;
     background: var(--glass-tint);
     box-shadow: var(--glass-shadow);
-    -webkit-backdrop-filter: saturate(1.24) blur(18px);
-    backdrop-filter: saturate(1.24) blur(18px);
+    -webkit-backdrop-filter: var(--glass-lens, ) saturate(1.41) blur(var(--glass-blur));
+    backdrop-filter: var(--glass-lens, ) saturate(1.41) blur(var(--glass-blur));
     overflow: hidden;
   }
   .reader-tools .article-toc ol {
@@ -689,18 +724,19 @@ button { font: inherit; }
   html:not(.academic-nanxing) :is(a,button,summary):focus-visible {
     outline: 2px solid var(--link); outline-offset: 2px;
   }
-  :is(.reader-tools, #blogSearchPanel, #articleFind) {
-    --glass-tint: rgba(31,36,44,.68);
-    --glass-shadow: inset 0 1px 1.5px #dceaff20, inset 0 -1px 1px #0002, 0 3px 14px #0003;
-    --find-accent: var(--link);
+  :root {
+    --glass-rgb: 31 36 44;
+    --glass-ink: #dae3ef;
+    --glass-rim: rgb(232 227 242 / 5%);
+    --glass-glint: rgb(220 234 255 / 84%);
+    --glass-return: rgb(0 0 0 / 34%);
+    --glass-ambient: 0 .5px 23px rgb(0 0 0 / 24%);
   }
-  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-    :is(.reader-tools, #blogSearchPanel, #articleFind) { --glass-tint: var(--page-block); }
-  }
+  :is(.reader-tools, #blogSearchPanel, #articleFind) { --find-accent: var(--link); }
   .page .article-find-toggle { color: var(--page-control); }
   .page .article-find-toggle:is(:hover,[aria-expanded="true"]) { background: var(--page-hover); color: var(--link-hover); }
   .page .reader-actions .article-find-toggle:is(:hover,[aria-expanded="true"]) { background: transparent; }
-  :is(#blogSearchPanel,#articleFind) :is(output,.article-find-field > svg) { color: var(--muted); }
+  :is(#blogSearchPanel,#articleFind) .article-find-field > svg { color: var(--muted); }
   :is(#blogSearchPanel,#articleFind) input::placeholder { color: var(--muted); }
   .article-find-bar .article-find-divider { background: var(--line); }
   .archive-copy .search-excerpt mark, ::highlight(article-find) { background: #715525; color: #fff4cf; }
@@ -794,5 +830,17 @@ button { font: inherit; }
       .article-table-frame, .academic-nanxing .nav-items, .academic-nanxing .nav-items a,
       .academic-nanxing .nav-items > .nx-glass, .academic-nanxing .member-nav .settings-trigger) {
     corner-shape: squircle;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :is(#blogSearchPanel, #articleFind, .reader-tools, .reader-tools .article-toc), .reader-tools::before {
+    --glass-tint: var(--page-paper);
+    --glass-shadow: inset 0 0 0 1px var(--page-border);
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :is(#blogSearchPanel, #articleFind, .reader-tools, .reader-tools .article-toc), .reader-tools::before {
+    --glass-tint: var(--page-paper);
   }
 }

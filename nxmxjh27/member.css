@@ -336,35 +336,21 @@ body:is(.member-home,.member-reading) a:hover{text-decoration:none}
 .nx-glass{
  --glass-x:28%;--glass-y:0%;
  position:absolute;inset:0;z-index:-1;display:block;border-radius:inherit;pointer-events:none;
- background:var(--glass-fill);box-shadow:var(--glass-shadow);
- -webkit-backdrop-filter:var(--glass-lens, ) saturate(1.24) blur(var(--glass-blur));
- backdrop-filter:var(--glass-lens, ) saturate(1.24) blur(var(--glass-blur));
+ --glass-tint:rgb(var(--glass-rgb) / 2.5%);background:var(--glass-tint);--glass-blur:2.5px;box-shadow:var(--glass-shadow);
+ -webkit-backdrop-filter:var(--glass-lens, ) saturate(1.41) blur(var(--glass-blur));
+ backdrop-filter:var(--glass-lens, ) saturate(1.41) blur(var(--glass-blur));
 }
 .nx-glass.has-optics{
- -webkit-backdrop-filter:var(--glass-lens, ) saturate(1.24);backdrop-filter:var(--glass-lens, ) saturate(1.24);
+ -webkit-backdrop-filter:saturate(1.41);backdrop-filter:saturate(1.41);
 }
-.nx-glass::before,.nx-glass::after{
- content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+.nav-controls>.nx-glass,.worklist-tools>.nx-glass{
+ --glass-tint:var(--glass-toolbar);--glass-blur:4px;
 }
-.nx-glass::before{
- background:var(--glass-wash);
+:is(#preferences-panel,.nx-ai-model-menu,.nav-items)>.nx-glass{
+ --glass-tint:var(--glass-panel-wash);--glass-bend:22;--glass-blur:19px;
 }
-.nx-glass::after{
- /* Inset lights follow the normal of the contour. Long straight edges stay uniform. */
- box-shadow:inset 1px .25px 1.5px var(--glass-glint),inset -1px -.25px 1.5px var(--glass-return);
-}
-:root{
- --glass-fill:rgba(255,255,255,.12);--glass-wash:rgba(251,251,255,.34);
- --glass-glint:rgba(255,255,255,.48);--glass-return:rgba(88,96,114,.17);
- --glass-blur:2.2px;--glass-depth:7;
- --glass-rim:#45536c23;--glass-ambient:#2634462e;
- --glass-shadow:inset 0 0 0 1px var(--glass-rim),
-   -3px .5px 7px -3px var(--glass-ambient),3px .5px 7px -3px var(--glass-ambient);
- --glass-panel-wash:rgba(250,249,253,.61);
-}
-:is(#preferences-panel,.nx-ai-model-menu,.worklist-tools .article-toc)>.nx-glass{
- --glass-depth:12;--glass-blur:6px;--glass-wash:var(--glass-panel-wash);
- box-shadow:var(--glass-shadow),0 10px 26px -10px #20243440;
+.worklist-tools .article-toc>.nx-glass{
+ --glass-tint:var(--glass-outline);--glass-bend:22;--glass-blur:16px;
 }
 .settings-trigger,.member-nav .ai-nav-entry{position:relative;isolation:isolate;border-radius:999px}
 .worklist-tools>.nx-glass,.article-toc>.nx-glass{display:none}
@@ -407,7 +393,7 @@ body:is(.member-home,.member-reading) a:hover{text-decoration:none}
  .topbar::before{
    content:"";position:absolute;inset:0 0 auto;z-index:-1;pointer-events:none;
    height:100dvh;visibility:hidden;opacity:0;background:var(--glass-panel-wash);
-   -webkit-backdrop-filter:blur(13px) saturate(175%);backdrop-filter:blur(13px) saturate(175%);
+   -webkit-backdrop-filter:saturate(1.41) blur(19px);backdrop-filter:saturate(1.41) blur(19px);
    transition:opacity .22s ease,visibility 0s linear .22s;
  }
  .member-menu-open .topbar::before{visibility:visible;opacity:1;transition-delay:0s}
@@ -490,10 +476,6 @@ body:is(.member-home,.member-reading) a:hover{text-decoration:none}
   --link:#d8b6ef; --link-hover:#f1d5ff;
   --line:#433e48; --soft-line:#332f37;
   --tint:color-mix(in srgb,var(--link) 12%,var(--canvas));
-  --glass-fill:rgba(34,33,40,.18);--glass-wash:rgba(39,37,45,.42);
-  --glass-panel-wash:rgba(39,37,45,.74);
-  --glass-glint:rgba(250,246,255,.29);--glass-return:rgba(0,0,0,.35);
-  --glass-rim:#e8e3f216;--glass-ambient:#0005;
  }
  :root[data-color="ink"]{
   --ink:#dfdfe1; --heading:#f4f4f5; --muted:#b4b4ba; --link:#d1d1d5; --link-hover:#fff;
@@ -536,7 +518,6 @@ html.using-pointer :is(.segments,.nav-preference) input:focus+span{
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
  .nx-glass,.member-menu-open .topbar::before{background:var(--surface);box-shadow:none;border:1px solid var(--muted)}
  .nx-glass,.nx-glass.has-optics{-webkit-backdrop-filter:none;backdrop-filter:none}
- .nx-glass::before,.nx-glass::after{display:none}
  .member-menu-open .topbar::before{-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 .event-map { display: block; }
