@@ -345,19 +345,12 @@ button { font: inherit; }
   opacity: .82;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 2.5 13.5 8 4 13.5Z' stroke='black' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-.article-body details[open] > summary::before { transform: rotate(90deg); }
+.article-body .article-disclosure-body { display: flow-root; }
+.article-body .article-disclosure-body > :last-child { margin-bottom: 0; }
+.article-body details[open]:not([data-closing]) > summary::before { transform: rotate(90deg); }
 @media (prefers-reduced-motion: no-preference) {
   .article-body details > summary::before {
     transition: transform 180ms cubic-bezier(.25,.7,.3,1);
-  }
-  @supports (interpolate-size: allow-keywords) {
-    .article-body details::details-content {
-      interpolate-size: allow-keywords;
-      overflow: clip;
-      height: 0;
-      transition: height 200ms ease, content-visibility 200ms allow-discrete;
-    }
-    .article-body details[open]::details-content { height: auto; }
   }
 }
 

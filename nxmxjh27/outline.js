@@ -160,6 +160,51 @@ if (articleToc) {
   new ResizeObserver(scheduleOutlineUpdate).observe(document.querySelector('.article-main'));
 }
 
+// Shared with the Nanxing reader. Measure the body instead of interpolating
+// height:auto, so opening and closing also animate in WebKit.
+function enableDisclosureMotion(summary) {
+  const details = summary.parentElement;
+  const body = document.createElement('div');
+  body.className = 'article-disclosure-body';
+  while (summary.nextSibling) body.append(summary.nextSibling);
+  details.append(body);
+  let motion;
+
+  summary.addEventListener('click', event => {
+    if (event.defaultPrevented || event.target.closest('a, button, input, select, textarea')) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      motion?.finish();
+      return;
+    }
+    event.preventDefault();
+    const closing = details.open && !details.hasAttribute('data-closing');
+    const height = details.open ? body.getBoundingClientRect().height : 0;
+    const opacity = details.open ? Number(getComputedStyle(body).opacity) : 0;
+    motion?.cancel();
+
+    // Keep the native content visible until the last frame of a close.
+    details.open = true;
+    details.toggleAttribute('data-closing', closing);
+    body.inert = closing;
+    const target = closing ? 0 : body.getBoundingClientRect().height;
+    const animation = motion = body.animate([
+      { height: height + 'px', opacity, overflow: 'hidden' },
+      { height: target + 'px', opacity: closing ? 0 : 1, overflow: 'hidden' }
+    ], { duration: 210, easing: 'cubic-bezier(.25,.65,.3,1)', fill: 'both' });
+    animation.onfinish = () => {
+      if (motion !== animation) return;
+      if (closing) details.open = false;
+      details.removeAttribute('data-closing');
+      body.inert = false;
+      animation.cancel();
+      motion = null;
+    };
+  });
+}
+if (Element.prototype.animate) {
+  document.querySelectorAll('.article-body details > summary:first-child').forEach(enableDisclosureMotion);
+}
+
 // Use the same outline control and links at every viewport width.
 (() => {
   const integrated = document.documentElement.classList.contains('academic-nanxing');
