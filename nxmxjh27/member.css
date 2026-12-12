@@ -150,7 +150,8 @@
 .member-reading .article-header h1{color:var(--heading);font-size:30px;font-weight:700;letter-spacing:0}
 .member-reading .article-body{font-size:17px;line-height:1.65}
 .member-reading .article-body h2{color:var(--heading);font-size:24px;font-weight:700;border-bottom-color:var(--line)}
-.member-reading .article-body h3,.member-reading .faq-body h2{font-size:19px;line-height:1.4;font-weight:700}
+.member-reading .article-body h3{font-weight:700}
+.member-reading .faq-body h2{font-size:19px;line-height:1.4;font-weight:700}
 @media(max-width:600px){
  .directory-header h1,.member-reading .article-header h1{font-size:27px}
  .directory-section h2{font-size:22px}
@@ -508,8 +509,8 @@ body:is(.member-home,.member-reading) a:hover{text-decoration:none}
  .nav-preference input:checked+span::after{background:var(--canvas)}
  .home-section,.topbar,.worklist-tools .worklist-outline-heading{border-color:var(--soft-line)}
  .article-body th{background:var(--tint);color:var(--heading)}
- .article-body :is(th,td,pre){border-color:var(--line)}
- .article-body pre,.article-body :not(pre)>code{background:var(--surface)}
+ .article-body :is(th,td){border-color:var(--line)}
+ .article-body{--page-code-block:var(--surface);--page-code-border:var(--raised);--page-code:var(--raised)}
  .article-body blockquote{color:var(--muted)}
  .article-body blockquote::before{background:var(--line)}
  .member-nav :focus-visible, .page :focus-visible,.skip-link:focus-visible{outline:2px solid var(--keyboard-focus);outline-offset:2px}

@@ -50,8 +50,9 @@
   --page-toc: #fafafa;
   --page-quote: #505c66;
   --page-block: #f5f6f7;
-  --page-code-border: #e7e9ea;
-  --page-code: #f2f4f5;
+  --page-code-border: #eef0f1;
+  --page-code: #eef0f1;
+  --page-code-block: #f6f7f8;
   --page-quote-line: #c4d2df;
   --page-tool: #354453;
   --page-toc-title: #202933;
@@ -78,8 +79,9 @@
     --page-toc: #202329;
     --page-quote: #bdc7d2;
     --page-block: #22262c;
-    --page-code-border: #363d45;
-    --page-code: #2c3138;
+    --page-code-border: #32373a;
+    --page-code: #32373a;
+    --page-code-block: #222629;
     --page-quote-line: #506780;
     --page-tool: #dae3ef;
     --page-toc-title: #edf2f9;
@@ -317,17 +319,53 @@ button { font: inherit; }
 }
 .article-body { min-width: 0; font-size: 17px; line-height: 1.7; overflow-wrap: break-word; }
 .article-body h2 { margin: 2.1em 0 .75em; padding-bottom: .25em; border-bottom: 1px solid var(--soft-line); font-size: 24px; line-height: 1.35; font-weight: 600; }
-.article-body h3 { margin: 1.75em 0 .6em; font-size: 19px; line-height: 1.4; }
+.article-body h3 { margin: 1.35em 0 .65em; font-size: 18px; line-height: 1.45; letter-spacing: .015em; }
 .article-body h4 { margin: 1.6em 0 .6em; font-size: 16px; }
 .article-body p, .article-body ul, .article-body ol, .article-body blockquote { margin: 0 0 1.1em; }
 .article-body ul, .article-body ol { padding-left: 1.5em; }
 .article-body li { margin: .25em 0; }
 .article-body li > ul, .article-body li > ol { margin-top: .35em; }
+/* Keep native disclosure semantics and reserve the first line for the marker. */
+.article-body details > summary {
+  display: block;
+  position: relative;
+  padding-inline-start: 1em;
+  list-style: none;
+  cursor: pointer;
+}
+.article-body details > summary::-webkit-details-marker { display: none; }
+.article-body details > summary::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: .04em;
+  top: calc(.5lh - .38em);
+  width: .76em;
+  height: .76em;
+  background: currentColor;
+  opacity: .82;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 2.5 13.5 8 4 13.5Z' stroke='black' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.article-body details[open] > summary::before { transform: rotate(90deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .article-body details > summary::before {
+    transition: transform 180ms cubic-bezier(.25,.7,.3,1);
+  }
+  @supports (interpolate-size: allow-keywords) {
+    .article-body details::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      height: 0;
+      transition: height 200ms ease, content-visibility 200ms allow-discrete;
+    }
+    .article-body details[open]::details-content { height: auto; }
+  }
+}
+
 .article-body blockquote { position: relative; border-left: 0; padding: 0 0 0 1em; color: var(--page-quote); }
 .article-body img { display: block; max-width: 100%; height: auto; margin: 1.4em auto; }
 .article-body a { text-decoration: underline; text-underline-offset: .18em; -webkit-text-decoration-skip: none; text-decoration-skip-ink: none; }
-.article-body pre { overflow-x: auto; background: var(--page-block); border: 1px solid var(--page-code-border); padding: 14px 16px; border-radius: 4px; font-size: 13px; line-height: 1.5; tab-size: 2; }
-.article-body code { font: .88em/1.45 SFMono-Regular, Consolas, "Liberation Mono", monospace; background: var(--page-code); padding: .13em .28em; border-radius: 3px; }
+.article-body pre { overflow-x: auto; background: var(--page-code-block); border: 1px solid var(--page-code-border); padding: 12px 14px; border-radius: 9px; font-size: 14px; line-height: 1.5; tab-size: 2; }
+.article-body code { font: .88em/1.5 ui-monospace, Menlo, Consolas, monospace; background: var(--page-code); padding: .08em .28em; border-radius: 4px; }
 .article-body pre code { background: transparent; padding: 0; font-size: inherit; }
 .article-body table { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 1.5em auto; font-size: 14px; }
 .article-body th, .article-body td { border: 1px solid var(--page-border); padding: 6px 10px; }
