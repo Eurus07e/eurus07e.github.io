@@ -721,16 +721,26 @@ button { font: inherit; }
 
 /* Article tables share the same grid in the blog and Nanxing Work List. */
 :is(:where(html:not(.academic-nanxing)) .post-page, .academic-nanxing [data-project-page="work-list"]) .article-body {
-  table {
+  /* A regular block clips cell backgrounds reliably, including on native tables. */
+  .article-table-frame {
+    width: var(--table-width, max-content);
+    max-width: 100%;
+    margin: 1.5em auto;
+    font-size: 14px;
     --table-edge: color-mix(in srgb, var(--table-border, var(--page-border)) 90%, var(--table-paper, var(--page-paper)));
     --table-rule: color-mix(in srgb, var(--table-border, var(--page-border)) 66%, var(--table-paper, var(--page-paper)));
     border: 1px solid var(--table-edge);
     border-radius: 10px;
-    corner-shape: squircle;
+    background: var(--table-paper, var(--page-paper));
+    overflow-x: auto;
+  }
+  .article-table-frame > table {
+    display: table;
+    width: 100%;
+    margin: 0;
     border-collapse: separate;
     border-spacing: 0;
-    background: var(--table-paper, var(--page-paper));
-    overflow: auto;
+    overflow: visible;
   }
   :is(th, td) { border: 0; padding: var(--table-padding, 7px 12px); }
   tr > * + * { border-inline-start: 1px solid var(--table-rule); }

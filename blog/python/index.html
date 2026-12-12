@@ -13,7 +13,7 @@
   <link rel="canonical" href="https://eurus07e.github.io/blog/python/"><link rel="alternate" type="application/rss+xml" title="Yuxuan Shu | Notebook &amp; Blog" href="/blog/feed.xml">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=52b506857c22">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=6add1b0675ca">
-  <link rel="stylesheet" href="/site.css?v=0c7ecc8e97af">
+  <link rel="stylesheet" href="/site.css?v=38bb45933aaf">
   <script src="/navigation.js?v=cc9406511733" defer></script>
   <script src="/site.js?v=90c1ad134417" defer></script>
   <link rel="stylesheet" href="/assets/blog/article-search.css?v=7fc82d051d09">
@@ -96,7 +96,7 @@ print(step)  # 1
 <p>第二行先算出 <code>0 + 1</code>，再把 <code>step</code> 绑定到 <code>1</code>。它也可以写成 <code>step += 1</code>。程序按执行顺序读取变量，所以同一个名称在不同位置可能对应不同的值。数学等式不会这样使用等号，读程序时要留意这个差别。</p>
 <p><code>#</code> 后面是注释，解释器会忽略。注释适合说明用途、单位或容易误解的地方。</p>
 <p>常见运算符如下：</p>
-<table>
+<div class="article-table-frame"><table>
 <thead>
 <tr>
 <th>写法</th>
@@ -142,6 +142,7 @@ print(step)  # 1
 </tr>
 </tbody>
 </table>
+</div>
 <p><code>//</code> 的结果向负无穷取整，所以 <code>-7 // 2</code> 是 <code>-4</code>。<code>**</code> 才是乘方；<code>^</code> 在 Python 中是按位异或，不能拿来写平方。</p>
 <h3 id="2-2-数字-字符串-布尔值和-none">2.2 数字、字符串、布尔值和 None</h3>
 <pre><code class="language-python">sample_count = 100          # int，整数
@@ -581,7 +582,7 @@ print(loaded_config[&quot;batch_size&quot;])  # 32
 # print(values[2])  # 去掉注释会触发 IndexError
 </code></pre>
 <p>报错会包含文件名、行号和调用过程，最后一行给出异常类型与简要原因。先看最后一行，再回到属于自己代码的出错位置，检查参与运算的值。</p>
-<table>
+<div class="article-table-frame"><table>
 <thead>
 <tr>
 <th>异常</th>
@@ -615,6 +616,7 @@ print(loaded_config[&quot;batch_size&quot;])  # 32
 </tr>
 </tbody>
 </table>
+</div>
 <p>调试时先缩小范围。例如在报错前打印 <code>type(value)</code> 和 <code>value</code>；到了张量部分，再打印 <code>shape</code>、<code>dtype</code> 和 <code>device</code>。观察到的实际值，比变量名称更可靠。</p>
 <h3 id="7-4-主动拒绝无效输入">7.4 主动拒绝无效输入</h3>
 <p>第五章的准确率函数可以完善为：</p>
@@ -667,7 +669,7 @@ print(x.ndim)    # 2
 </code></pre>
 <p>这个张量表示三个样本，每个样本有两个特征。<code>shape</code> 回答数据怎样排列，<code>dtype</code> 回答元素用什么类型保存，<code>device</code> 回答数据放在哪里。多数入门张量错误都可以先从这三项排查。</p>
 <p>维度编号从 0 开始。这里 <code>x.shape[0]</code> 是样本数，<code>x.shape[1]</code> 是特征数。<code>ndim</code> 是轴的数量，不等于样本数，也不等于元素总数。</p>
-<table>
+<div class="article-table-frame"><table>
 <thead>
 <tr>
 <th>形状</th>
@@ -697,6 +699,7 @@ print(x.ndim)    # 2
 </tr>
 </tbody>
 </table>
+</div>
 <p>最后两种二维数据可以有相同形状，却有不同含义。形状只能说明尺寸，具体语义要结合变量用途判断。</p>
 <p>浮点输入与整数标签常这样创建：</p>
 <pre><code class="language-python">features = torch.tensor([[0.2, 0.7], [-0.8, -0.3]], dtype=torch.float32)
@@ -799,7 +802,7 @@ print(w.grad)      # tensor(-6.)
 <p>对于本例，一次循环取到的 <code>inputs</code> 形状是 <code>[32, 2]</code>，<code>targets</code> 是 <code>[32]</code>。两者通过 <code>for inputs, targets in loader</code> 解包。这些尺寸由数据集的单条返回值和批次大小共同决定。更多数据加载例子见 <a href="https://docs.pytorch.org/tutorials/beginner/basics/data_tutorial.html">Datasets &amp; DataLoaders</a>。</p>
 <h3 id="9-3-模型怎样把坐标变成分数">9.3 模型怎样把坐标变成分数</h3>
 <p>我们的模型依次执行三个步骤：</p>
-<table>
+<div class="article-table-frame"><table>
 <thead>
 <tr>
 <th>步骤</th>
@@ -829,6 +832,7 @@ print(w.grad)      # tensor(-6.)
 </tr>
 </tbody>
 </table>
+</div>
 <p><code>B</code> 代表当前批次的样本数。隐藏层的 16 是这次实验选择的宽度，与类别数无关。输出的 2 则对应类别 0 和类别 1。</p>
 <p><code>nn.Sequential</code> 按顺序调用其中各层。<code>forward</code> 定义前向计算，也就是输入怎样一步步得到输出。调用时写 <code>model(inputs)</code>，PyTorch 的模块调用机制会执行 <code>forward</code>，同时处理注册的钩子等工作，通常不直接写 <code>model.forward(inputs)</code>。模块行为可查阅 <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html">nn.Module 文档</a>。</p>
 <p>输出分数通常叫 logits，可以为负，也不要求和为 1。<code>argmax(dim=1)</code> 在每行选择分数最大的类别编号。例如 <code>[0.4, 1.2]</code> 对应预测类别 1。</p>

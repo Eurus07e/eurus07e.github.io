@@ -13,7 +13,7 @@
   <link rel="canonical" href="https://eurus07e.github.io/blog/justincase/"><link rel="alternate" type="application/rss+xml" title="Yuxuan Shu | Notebook &amp; Blog" href="/blog/feed.xml">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=52b506857c22">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=6add1b0675ca">
-  <link rel="stylesheet" href="/site.css?v=0c7ecc8e97af">
+  <link rel="stylesheet" href="/site.css?v=38bb45933aaf">
   <script src="/navigation.js?v=cc9406511733" defer></script>
   <script src="/site.js?v=90c1ad134417" defer></script>
   <link rel="stylesheet" href="/assets/blog/article-search.css?v=7fc82d051d09">
@@ -38,7 +38,7 @@
 <h2 id="前缀-中缀与后缀表达式">前缀、中缀与后缀表达式</h2>
 <h3 id="1-基本概念">1. 基本概念</h3>
 <p>以 <code>(A+B)*(C-D)</code> 为例：</p>
-<table>
+<div class="article-table-frame"><table>
 <thead>
 <tr>
 <th>类型</th>
@@ -64,6 +64,7 @@
 </tr>
 </tbody>
 </table>
+</div>
 <ul>
 <li><strong>前缀表达式</strong>：波兰表达式（Polish Notation）。</li>
 <li><strong>后缀表达式</strong>：逆波兰表达式（Reverse Polish Notation）。</li>
@@ -78,7 +79,7 @@
     / \ / \
    A  B C  D
 </code></pre>
-<table>
+<div class="article-table-frame"><table>
 <thead>
 <tr>
 <th>遍历方式</th>
@@ -104,6 +105,7 @@
 </tr>
 </tbody>
 </table>
+</div>
 <p>注意：中序遍历输出时需要根据运算优先级和结合性补充括号。</p>
 <h3 id="3-六种表达式转换">3. 六种表达式转换</h3>
 <h4 id="3-1-中缀-前缀">3.1 中缀 → 前缀</h4>
@@ -180,7 +182,7 @@
 = 16
 </code></pre>
 <p>扫描过程（栈顶在右）：</p>
-<table>
+<div class="article-table-frame"><table>
 <thead>
 <tr>
 <th>扫描元素</th>
@@ -236,6 +238,7 @@
 </tr>
 </tbody>
 </table>
+</div>
 <h4 id="4-2-后缀表达式求值">4.2 后缀表达式求值</h4>
 <p><strong>从左向右扫描，使用操作数栈。</strong></p>
 <ol>
@@ -252,7 +255,7 @@
 = 16
 </code></pre>
 <h3 id="5-考试速查表">5. 考试速查表</h3>
-<table>
+<div class="article-table-frame"><table>
 <thead>
 <tr>
 <th>操作</th>
@@ -303,6 +306,7 @@
 </tr>
 </tbody>
 </table>
+</div>
 <h3 id="6-易错点">6. 易错点</h3>
 <ul>
 <li><strong>前缀从右向左处理，后缀从左向右处理。</strong></li>

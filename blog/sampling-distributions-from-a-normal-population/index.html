@@ -13,7 +13,7 @@
   <link rel="canonical" href="https://eurus07e.github.io/blog/sampling-distributions-from-a-normal-population/"><link rel="alternate" type="application/rss+xml" title="Yuxuan Shu | Notebook &amp; Blog" href="/blog/feed.xml">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=52b506857c22">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=6add1b0675ca">
-  <link rel="stylesheet" href="/site.css?v=0c7ecc8e97af">
+  <link rel="stylesheet" href="/site.css?v=38bb45933aaf">
   <script src="/navigation.js?v=cc9406511733" defer></script>
   <script src="/site.js?v=90c1ad134417" defer></script>
   <link rel="stylesheet" href="/assets/blog/article-search.css?v=7fc82d051d09">
@@ -189,7 +189,7 @@
 <hr>
 <h2 id="总结-抽样分布与上分位点">总结：抽样分布与上分位点</h2>
 <h3 id="01-三大分布的构造">01. 三大分布的构造</h3>
-<table>
+<div class="article-table-frame"><table>
 <thead>
 <tr>
 <th>分布</th>
@@ -215,8 +215,9 @@
 </tr>
 </tbody>
 </table>
+</div>
 <h3 id="02-正态总体的常用抽样统计量">02. 正态总体的常用抽样统计量</h3>
-<table>
+<div class="article-table-frame"><table>
 <thead>
 <tr>
 <th>统计量</th>
@@ -246,9 +247,10 @@
 </tr>
 </tbody>
 </table>
+</div>
 <p>最后一行要求两个独立正态总体具有相同方差。</p>
 <h3 id="03-上分位点公式">03. 上分位点公式</h3>
-<table>
+<div class="article-table-frame"><table>
 <thead>
 <tr>
 <th>分布</th>
@@ -282,6 +284,7 @@
 </tr>
 </tbody>
 </table>
+</div>
 <p>贯穿这些结论的核心是<strong>正态分布的线性组合性质、正态样本均值与样本方差的独立性，以及卡方分布的可加性</strong>。</p>
 <p>由标准正态分布出发，可以构造卡方分布，再进一步构造 <mjx-container class="MathJax" jax="SVG" style="direction: ltr; position: relative;"><svg style="overflow: visible; min-height: 1px; min-width: 1px; vertical-align: -0.025ex;" xmlns="http://www.w3.org/2000/svg" width="0.817ex" height="1.441ex" role="img" focusable="false" viewBox="0 -626 361 637" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="mi"><path data-c="1D461" d="M26 385Q19 392 19 395Q19 399 22 411T27 425Q29 430 36 430T87 431H140L159 511Q162 522 166 540T173 566T179 586T187 603T197 615T211 624T229 626Q247 625 254 615T261 596Q261 589 252 549T232 470L222 433Q222 431 272 431H323Q330 424 330 420Q330 398 317 385H210L174 240Q135 80 135 68Q135 26 162 26Q197 26 230 60T283 144Q285 150 288 151T303 153H307Q322 153 322 145Q322 142 319 133Q314 117 301 95T267 48T216 6T155 -11Q125 -11 98 4T59 56Q57 64 57 83V101L92 241Q127 382 128 383Q128 385 77 385H26Z" style="stroke-width: 3;"/></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline" style="top: 0px; left: 0px; clip: rect(1px, 1px, 1px, 1px); -webkit-touch-callout: none; -webkit-user-select: none; -khtml-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none; position: absolute; padding: 1px 0px 0px 0px; border: 0px; display: block; width: auto; overflow: hidden;"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>t</mi></math></mjx-assistive-mml></mjx-container> 分布和 <mjx-container class="MathJax" jax="SVG" style="direction: ltr; position: relative;"><svg style="overflow: visible; min-height: 1px; min-width: 1px; vertical-align: 0;" xmlns="http://www.w3.org/2000/svg" width="1.695ex" height="1.538ex" role="img" focusable="false" viewBox="0 -680 749 680" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="mi"><path data-c="1D439" d="M48 1Q31 1 31 11Q31 13 34 25Q38 41 42 43T65 46Q92 46 125 49Q139 52 144 61Q146 66 215 342T285 622Q285 629 281 629Q273 632 228 634H197Q191 640 191 642T193 659Q197 676 203 680H742Q749 676 749 669Q749 664 736 557T722 447Q720 440 702 440H690Q683 445 683 453Q683 454 686 477T689 530Q689 560 682 579T663 610T626 626T575 633T503 634H480Q398 633 393 631Q388 629 386 623Q385 622 352 492L320 363H375Q378 363 398 363T426 364T448 367T472 374T489 386Q502 398 511 419T524 457T529 475Q532 480 548 480H560Q567 475 567 470Q567 467 536 339T502 207Q500 200 482 200H470Q463 206 463 212Q463 215 468 234T473 274Q473 303 453 310T364 317H309L277 190Q245 66 245 60Q245 46 334 46H359Q365 40 365 39T363 19Q359 6 353 0H336Q295 2 185 2Q120 2 86 2T48 1Z" style="stroke-width: 3;"/></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline" style="top: 0px; left: 0px; clip: rect(1px, 1px, 1px, 1px); -webkit-touch-callout: none; -webkit-user-select: none; -khtml-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none; position: absolute; padding: 1px 0px 0px 0px; border: 0px; display: block; width: auto; overflow: hidden;"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>F</mi></math></mjx-assistive-mml></mjx-container> 分布；由一个正态总体推广到两个独立正态总体，则自然得到均值之差、方差之比以及合并样本方差对应的抽样分布。这些结果共同构成了正态总体统计推断的理论基础。</p>
 </div>

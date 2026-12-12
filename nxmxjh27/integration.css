@@ -400,6 +400,7 @@
 }
 
 .academic-nanxing [data-project-page="work-list"] .article-body {
+  --table-width: 100%;
   --table-paper: var(--canvas);
   --table-border: var(--soft-line);
   --table-head: var(--surface);
