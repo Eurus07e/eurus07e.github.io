@@ -66,165 +66,89 @@
     video.controls = true;
   }
   const loading = dialog.querySelector('.nx-loading');
-  let hintTimer, attempt = 0;
+  const buffer = window.nxFilmBuffer;
+  let session, hintTimer, retryTimer, watchdog;
   function clearLoading() {
     clearTimeout(hintTimer);
     loading.hidden = true;
   }
-  function showFailure() {
-    clearLoading();
-    if (!dialog.open || video.ended) return;
-    loading.textContent = '视频暂时无法播放';
+  function hint(text) {
+    clearTimeout(hintTimer);
+    loading.textContent = text;
     loading.hidden = false;
   }
   function waiting() {
-    if (!dialog.open || video.paused || !loading.hidden) return;
-    clearLoading();
+    if (!session || !dialog.open || video.paused || !loading.hidden) return;
+    clearTimeout(hintTimer);
     hintTimer = setTimeout(() => {
-      if (!dialog.open || video.paused || video.readyState >= 3) return;
-      loading.textContent = '视频加载中…';
-      loading.hidden = false;
+      if (session && !video.paused && video.readyState < 3) hint('视频加载中…');
     }, 600);
   }
-  // Request original, independently decodable GOPs. Nothing calls play() before a gesture.
-  const {mime,Source,sources,readChunk} = window.nxFilmBuffer || {};
-  const covers = [...document.querySelectorAll('.nx-cover')];
-  const films = new Map();
-  let release = () => {};
-  function cancelExcept(keep) {
-    for (const [cover,film] of films) {
-      clearTimeout(film.timer);
-      if (cover === keep) continue;
-      for (const [i,item] of film.requests) {
-        if (i < 2 && item.done) continue;
-        item.controller.abort();
-        film.requests.delete(i);
-      }
-    }
+  function release() {
+    clearTimeout(retryTimer);
+    clearInterval(watchdog);
+    clearLoading();
+    if (video.src.startsWith('blob:')) URL.revokeObjectURL(video.src);
   }
-  if (Source) {
-    for (const cover of covers) {
-      const film = sources.get(cover.dataset.stream);
-      if (!film) continue;
-      films.set(cover,film);
-      function warm() {
-        if (document.hidden || dialog.open || navigator.connection?.saveData) return;
-        for (const i of [0,1,2]) readChunk(film,i).catch(() => {});
-      }
-      cover.addEventListener('pointerenter',e => { if (e.pointerType==='mouse') warm(); });
-      cover.addEventListener('focus',() => { if (cover.matches(':focus-visible')) warm(); });
+  function recover() {
+    const current = session;
+    if (!current || !dialog.open || current.failed || video.ended) return;
+    current.failed = true;
+    if (current.paused) {
+      clearLoading();
+      showControls();
+      return;
     }
-    window.addEventListener('pagehide',() => cancelExcept(null));
+    if (!navigator.onLine) {
+      hint('网络已断开，连接后继续播放');
+      return;
+    }
+    if (current.retries >= 3) {
+      hint('视频暂时无法播放');
+      return;
+    }
+    hint('正在恢复播放…');
+    retryTimer = setTimeout(() => {
+      if (session === current && dialog.open) playSource(current.url, current.position, current.retries + 1);
+    }, [200,1200,3500][current.retries]);
   }
-
-  function attachStream(cover,fallback) {
-    const film = films.get(cover);
-    const {chunks,requests} = film;
-    const source = new Source();
-    const url = URL.createObjectURL(source);
-    const managed = Source === window.ManagedMediaSource;
-    const duration = Number(cover.dataset.duration);
-    let buffer, disposed = false, busy = false, next = 0;
-    const appended = new Set();
-    // Feed the decoder in order. Keep more requests in flight only when
-    // recent downloads are slow relative to the remaining playable buffer.
-    function pump() {
-      if (disposed || busy || !buffer || buffer.updating || source.readyState === 'closed') return;
-      while (appended.has(next)) next++;
-      // Signal EOS even after a forward seek skipped earlier ranges.
-      if (next === chunks.length) {
-        if (source.readyState === 'open') source.endOfStream();
+  function playSource(url, position = 0, retries = 0) {
+    release();
+    const current = session = {url,position,retries,startTime:position,failed:false};
+    // Call play synchronously on the cover tap. A stalled cache path gets a
+    // second chance via a plain HTTPS URL, independent of the service worker.
+    video.src = buffer?.select(url, retries % 2 === 1) || url;
+    if (position > 0) video.currentTime = position;
+    let last = performance.now(), time = video.currentTime;
+    watchdog = setInterval(() => {
+      if (session !== current || !dialog.open || current.failed) return;
+      if (video.ended || document.hidden || (video.paused && !video.error)) {
+        last = performance.now();
         return;
       }
-      if (managed && !source.streaming && appended.size) return;
-      const ahead = chunks[next][0] - video.currentTime;
-      if (ahead > (video.paused ? 5 : 20)) return;
-      const target = Math.min(12,Math.max(4,(film.rangeSeconds || 1)*2));
-      const parallel = video.paused ? 1 : ahead<target ? 4 : ahead<target+5 ? 3 : 2;
-      const i = next;
-      busy = true;
-      const current = readChunk(film,i);
-      for (let j=i+1;j<i+parallel && j<chunks.length;j++) {
-        if (!appended.has(j)) readChunk(film,j).catch(() => {});
+      if (video.currentTime !== time && !video.seeking) {
+        last = performance.now();
+        time = current.position = video.currentTime;
+        clearLoading();
+      } else if (performance.now() - last >= 12000) {
+        recover();
       }
-      current.then(data => {
-        if (disposed) return;
-        buffer.appendBuffer(data);
-        appended.add(i);
-        if (i >= 2) requests.delete(i);
-      }).catch(() => { if (!disposed) fallback(); })
-        .finally(() => { busy = false; });
-    }
-    function seek() {
-      // ManagedMediaSource can evict old frames independently of the app.
-      if (buffer && managed) {
-        const ranges = buffer.buffered;
-        for (const i of appended) {
-          const center = (chunks[i][0] + (chunks[i+1]?.[0] ?? duration))/2;
-          let present = false;
-          for (let j=0; j<ranges.length; j++) {
-            if (ranges.start(j)<=center && center<ranges.end(j)) present = true;
-          }
-          if (!present) appended.delete(i);
-        }
-      }
-      // Include the preceding GOP as audio frames can straddle a keyframe.
-      next = 0;
-      while (next+2 < chunks.length && chunks[next+2][0] <= video.currentTime) next++;
-      pump();
-    }
-    release = () => {
-      disposed = true;
-      video.removeEventListener('timeupdate',pump);
-      video.removeEventListener('play',pump);
-      video.removeEventListener('seeking',seek);
-      source.removeEventListener('startstreaming',pump);
-      buffer?.removeEventListener('updateend',pump);
-      URL.revokeObjectURL(url);
-      video.disableRemotePlayback = false;
-      release = () => {};
-    };
-    source.addEventListener('sourceopen',() => {
-      if (disposed) return;
-      try {
-        buffer = source.addSourceBuffer(mime);
-        source.duration = duration;
-        buffer.addEventListener('updateend',pump);
-        buffer.addEventListener('error',() => { if (!disposed) fallback(); });
-        pump();
-      } catch { fallback(); }
-    },{once:true});
-    if (managed) {
-      video.disableRemotePlayback = true;
-      source.addEventListener('startstreaming',pump);
-    }
-    video.addEventListener('timeupdate',pump);
-    video.addEventListener('play',pump);
-    video.addEventListener('seeking',seek);
-    video.src = url;
-  }
-  function playSource(cover, event, stream = false, position = 0) {
-    const current = ++attempt;
-    clearLoading();
-    release();
-    cancelExcept(stream ? cover : null);
-    video.controls = false;
-    if (stream && films.has(cover)) {
-      attachStream(cover, () => {
-        if (current === attempt && dialog.open) playSource(cover,event,false,video.currentTime);
-      });
-    } else {
-      video.src = cover.href;
-      if (position > 0) video.currentTime = position;
-    }
-    start = {x:event.clientX, y:event.clientY, time:performance.now()};
-    video.focus({preventScroll:true});
+    }, 500);
     video.play().catch(error => {
-      if (current === attempt && dialog.open && error.name !== 'AbortError') showFailure();
+      if (current !== session || !dialog.open || current.failed) return;
+      if (error.name === 'AbortError' && video.paused && !video.error) {
+        clearLoading();
+        showControls();
+        return;
+      }
+      if (error.name === 'NotAllowedError') {
+        clearLoading();
+        showControls();
+      } else recover();
     });
     waiting();
   }
-  for (const cover of covers) {
+  for (const cover of document.querySelectorAll('.nx-cover')) {
     cover.addEventListener('click', event => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -232,12 +156,33 @@
       video.poster = cover.querySelector('img').src;
       dialog.toggleAttribute('data-pointer', event.detail > 0);
       dialog.showModal();
-      playSource(cover,event,true);
+      video.controls = false;
+      video.muted = false;
+      start = {x:event.clientX, y:event.clientY, time:performance.now()};
+      video.focus({preventScroll:true});
+      playSource(cover.href);
     });
   }
+  window.addEventListener('online', () => {
+    if (dialog.open && session?.failed && !session.paused) playSource(session.url, session.position);
+  });
+  video.addEventListener('play', () => {
+    if (session) session.paused = false;
+  });
   video.addEventListener('waiting', waiting);
-  video.addEventListener('playing', clearLoading);
+  video.addEventListener('playing', () => {
+    if (session) session.failed = false;
+    clearTimeout(retryTimer);
+    clearLoading();
+  });
+  video.addEventListener('seeking', () => {
+    if (session) session.position = video.currentTime;
+  });
   video.addEventListener('timeupdate', () => {
+    if (session && !video.seeking && video.currentTime > 0) {
+      session.position = video.currentTime;
+      if (video.currentTime >= session.startTime + 4) session.retries = 0;
+    }
     if (video.readyState >= 3 && !video.paused && !loading.hidden) clearLoading();
   });
   dialog.querySelector('.nx-close').addEventListener('click', () => dialog.close());
@@ -245,10 +190,10 @@
     if (event.target === dialog) dialog.close();
   });
   dialog.addEventListener('close', () => {
-    ++attempt;
+    if (dialog.open) return;
+    session = null;
     release();
-    cancelExcept(null);
-    clearLoading();
+    buffer?.select();
     start = null;
     video.pause();
     video.removeAttribute('src');
@@ -260,12 +205,22 @@
     if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) showControls();
   });
   video.addEventListener('click', event => {
+    if (session?.failed) {
+      event.preventDefault();
+      playSource(session.url, session.position);
+      return;
+    }
     if (video.ended) { video.play().catch(showControls); return; }
     if (!start) return;
     event.preventDefault();
     showControls();
   });
   video.addEventListener('keydown', event => {
+    if (session?.failed && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      playSource(session.url, session.position);
+      return;
+    }
     if (video.ended && event.key === 'Enter') { video.play().catch(showControls); return; }
     if (!start) return;
     if (event.key === ' ') {
@@ -287,8 +242,14 @@
     showControls();
     video.pause();
   });
-  video.addEventListener('pause', () => { if (start && !video.ended) showControls(); });
-  video.addEventListener('error', showFailure);
+  video.addEventListener('pause', () => {
+    if (!video.paused || video.error || !session || video.ended) return;
+    session.paused = true;
+    clearTimeout(retryTimer);
+    clearLoading();
+    if (start) showControls();
+  });
+  video.addEventListener('error', recover);
   video.addEventListener('ended', () => {
     clearLoading();
     start = null;
