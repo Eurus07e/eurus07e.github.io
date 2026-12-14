@@ -55,40 +55,56 @@
 })();
 
 (() => {
-  const video = document.querySelector('.project-film video');
-  const play = document.querySelector('.project-film .film-play');
-  if (!video || !play) return;
+  const dialog = document.getElementById('nx-cinema');
+  if (!dialog?.showModal) return;
+  const video = dialog.querySelector('video');
+  dialog.addEventListener('pointerdown', () => dialog.toggleAttribute('data-pointer', true));
+  dialog.addEventListener('keydown', () => dialog.removeAttribute('data-pointer'));
   let start;
-  function showPoster() {
-    start = null;
-    video.controls = false;
-    video.removeAttribute('tabindex');
-    play.hidden = false;
-  }
   function showControls() {
     start = null;
-    play.hidden = true;
     video.controls = true;
   }
-  showPoster();
-  play.addEventListener('click', event => {
-    // Keep the opening frame clear until a second, deliberate interaction.
-    start = {x: event.clientX, y: event.clientY, time: performance.now()};
-    play.hidden = true;
-    video.tabIndex = 0;
-    video.focus({preventScroll: true});
-    video.play().catch(() => { if (!video.error && video.paused) showPoster(); });
+  for (const cover of document.querySelectorAll('.nx-cover')) {
+    cover.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      video.controls = false;
+      video.setAttribute('aria-label', cover.textContent.trim());
+      video.poster = cover.querySelector('img').src;
+      video.src = cover.href;
+      dialog.toggleAttribute('data-pointer', event.detail > 0);
+      dialog.showModal();
+      start = {x:event.clientX, y:event.clientY, time:performance.now()};
+      video.focus({preventScroll:true});
+      video.play().catch(error => {
+        if (dialog.open && error.name !== 'AbortError') showControls();
+      });
+    });
+  }
+  dialog.querySelector('button').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog) dialog.close();
   });
+  dialog.addEventListener('close', () => {
+    start = null;
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+  });
+  window.addEventListener('pagehide', () => { if (dialog.open) dialog.close(); });
   video.addEventListener('pointermove', event => {
     if (!start || event.pointerType !== 'mouse' || performance.now() - start.time < 350) return;
     if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) showControls();
   });
   video.addEventListener('click', event => {
+    if (video.ended) { video.play().catch(showControls); return; }
     if (!start) return;
     event.preventDefault();
     showControls();
   });
   video.addEventListener('keydown', event => {
+    if (video.ended && event.key === 'Enter') { video.play().catch(showControls); return; }
     if (!start) return;
     if (event.key === ' ') {
       // Chrome toggles native playback on Space release. Handle this first
@@ -103,6 +119,7 @@
     }
   });
   video.addEventListener('keyup', event => {
+    if (video.ended && event.key === ' ') { video.play().catch(showControls); return; }
     if (!start || event.key !== ' ') return;
     event.preventDefault();
     showControls();
@@ -111,6 +128,7 @@
   video.addEventListener('pause', () => { if (start && !video.ended) showControls(); });
   video.addEventListener('error', showControls);
   video.addEventListener('ended', () => {
-    if (!document.fullscreenElement && !video.webkitDisplayingFullscreen) showPoster();
+    start = null;
+    video.controls = false;
   });
 })();
