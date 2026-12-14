@@ -87,14 +87,13 @@
     }, 600);
   }
   // Request original, independently decodable GOPs. Nothing calls play() before a gesture.
-  const mime = 'video/mp4; codecs="avc1.640028, mp4a.40.2"';
-  const Source = [window.MediaSource, window.ManagedMediaSource]
-    .find(type => type?.isTypeSupported(mime));
+  const {mime,Source,sources,readChunk} = window.nxFilmBuffer || {};
   const covers = [...document.querySelectorAll('.nx-cover')];
   const films = new Map();
   let release = () => {};
   function cancelExcept(keep) {
     for (const [cover,film] of films) {
+      clearTimeout(film.timer);
       if (cover === keep) continue;
       for (const [i,item] of film.requests) {
         if (i < 2 && item.done) continue;
@@ -103,65 +102,17 @@
       }
     }
   }
-  function readChunk(film,i) {
-    const {requests,chunks,bytes,url} = film;
-    if (requests.has(i)) return requests.get(i).promise;
-    const first = chunks[i][1], last = (chunks[i+1]?.[1] ?? bytes)-1;
-    const controller = new AbortController();
-    const item = {controller};
-    const started = performance.now();
-    requests.set(i,item);
-    const timer = setTimeout(() => controller.abort(),15000);
-    item.promise = fetch(url, {
-      headers:{Range:'bytes='+first+'-'+last}, signal:controller.signal,
-      priority:dialog.open?'high':'low'
-    }).then(async response => {
-      if (response.status !== 206 || response.headers.get('Content-Range') !== 'bytes '+first+'-'+last+'/'+bytes) {
-        controller.abort();
-        throw Error('Range unavailable');
-      }
-      const data = await response.arrayBuffer();
-      if (data.byteLength !== last-first+1) throw Error('Incomplete range');
-      item.done = true;
-      const elapsed = (performance.now()-started)/1000;
-      film.rangeSeconds = film.rangeSeconds ? .65*film.rangeSeconds+.35*elapsed : elapsed;
-      return data;
-    }).catch(error => {
-      if (requests.get(i) === item) requests.delete(i);
-      throw error;
-    }).finally(() => clearTimeout(timer));
-    return item.promise;
-  }
-  if (Source && window.IntersectionObserver && location.protocol !== 'file:') {
-    const warm = (cover,extra=false) => {
-      if (document.hidden || dialog.open || navigator.connection?.saveData) return;
-      const film = films.get(cover);
-      readChunk(film,0).catch(() => {});
-      if (extra) {
-        readChunk(film,1).catch(() => {});
-        readChunk(film,2).catch(() => {});
-      }
-    };
-    const observer = new IntersectionObserver(entries => {
-      for (const {target,isIntersecting} of entries) {
-        const film = films.get(target);
-        clearTimeout(film.timer);
-        if (!isIntersecting) continue;
-        warm(target);
-        // Give the poster and opening GOP priority. For a lingering viewer,
-        // overlap the second request with the first to avoid a stall at 2s.
-        film.timer = setTimeout(() => {
-          if (!document.hidden && !dialog.open && !navigator.connection?.saveData) {
-            readChunk(film,1).catch(() => {});
-          }
-        },650);
-      }
-    });
+  if (Source) {
     for (const cover of covers) {
-      films.set(cover,{...JSON.parse(cover.dataset.index),url:cover.dataset.stream,requests:new Map()});
-      cover.addEventListener('pointerenter',e => { if (e.pointerType==='mouse') warm(cover,true); });
-      cover.addEventListener('focus',() => { if (cover.matches(':focus-visible')) warm(cover,true); });
-      observer.observe(cover);
+      const film = sources.get(cover.dataset.stream);
+      if (!film) continue;
+      films.set(cover,film);
+      function warm() {
+        if (document.hidden || dialog.open || navigator.connection?.saveData) return;
+        for (const i of [0,1,2]) readChunk(film,i).catch(() => {});
+      }
+      cover.addEventListener('pointerenter',e => { if (e.pointerType==='mouse') warm(); });
+      cover.addEventListener('focus',() => { if (cover.matches(':focus-visible')) warm(); });
     }
     window.addEventListener('pagehide',() => cancelExcept(null));
   }
