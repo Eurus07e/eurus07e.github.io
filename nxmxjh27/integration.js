@@ -66,31 +66,25 @@
     video.controls = true;
   }
   const loading = dialog.querySelector('.nx-loading');
-  const status = loading.querySelector('span');
-  const retry = loading.querySelector('button');
-  const direct = loading.querySelector('a');
-  let hintTimer, slowTimer, attempt = 0;
+  let hintTimer, attempt = 0;
   function clearLoading() {
     clearTimeout(hintTimer);
-    clearTimeout(slowTimer);
     loading.hidden = true;
   }
-  function offerRetry(failed) {
+  function showFailure() {
     clearLoading();
     if (!dialog.open || video.ended) return;
-    status.textContent = failed ? '视频暂时无法播放' : '视频加载中…';
-    retry.textContent = failed ? '重试' : '重新加载';
-    loading.hidden = retry.hidden = direct.hidden = false;
+    loading.textContent = '视频暂时无法播放';
+    loading.hidden = false;
   }
   function waiting() {
     if (!dialog.open || video.paused || !loading.hidden) return;
     clearLoading();
     hintTimer = setTimeout(() => {
-      status.textContent = '视频加载中…';
-      retry.hidden = direct.hidden = true;
+      if (!dialog.open || video.paused || video.readyState >= 3) return;
+      loading.textContent = '视频加载中…';
       loading.hidden = false;
     }, 600);
-    slowTimer = setTimeout(() => offerRetry(false), 4200);
   }
   // Request original, independently decodable GOPs. Nothing calls play() before a gesture.
   const mime = 'video/mp4; codecs="avc1.640028, mp4a.40.2"';
@@ -99,7 +93,6 @@
   const covers = [...document.querySelectorAll('.nx-cover')];
   const films = new Map();
   let release = () => {};
-  let activeCover;
   function cancelExcept(keep) {
     for (const [cover,film] of films) {
       if (cover === keep) continue;
@@ -276,7 +269,7 @@
     start = {x:event.clientX, y:event.clientY, time:performance.now()};
     video.focus({preventScroll:true});
     video.play().catch(error => {
-      if (current === attempt && dialog.open && error.name !== 'AbortError') offerRetry(true);
+      if (current === attempt && dialog.open && error.name !== 'AbortError') showFailure();
     });
     waiting();
   }
@@ -284,8 +277,6 @@
     cover.addEventListener('click', event => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      activeCover = cover;
-      direct.href = cover.href;
       video.setAttribute('aria-label', cover.textContent.trim());
       video.poster = cover.querySelector('img').src;
       dialog.toggleAttribute('data-pointer', event.detail > 0);
@@ -293,7 +284,6 @@
       playSource(cover,event,true);
     });
   }
-  retry.addEventListener('click', event => playSource(activeCover,event,false,video.currentTime));
   video.addEventListener('waiting', waiting);
   video.addEventListener('playing', clearLoading);
   video.addEventListener('timeupdate', () => {
@@ -347,7 +337,7 @@
     video.pause();
   });
   video.addEventListener('pause', () => { if (start && !video.ended) showControls(); });
-  video.addEventListener('error', () => offerRetry(true));
+  video.addEventListener('error', showFailure);
   video.addEventListener('ended', () => {
     clearLoading();
     start = null;
