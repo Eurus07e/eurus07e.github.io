@@ -77,7 +77,4 @@
   video.addEventListener('ended', () => {
     if (!document.fullscreenElement && !video.webkitDisplayingFullscreen) showPoster();
   });
-  // A browser may require a gesture for audible playback. Leave the button available.
-  video.muted = false;
-  video.play().catch(() => { if (!video.error && video.paused) showPoster(); });
 })();
