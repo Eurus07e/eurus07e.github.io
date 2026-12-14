@@ -53,3 +53,31 @@
   }, {passive: true});
   measureToolbar();
 })();
+
+(() => {
+  const video = document.querySelector('.project-film video');
+  const play = document.querySelector('.project-film .film-play');
+  if (!video || !play) return;
+  function showPoster() {
+    video.controls = false;
+    play.hidden = false;
+  }
+  function showControls() {
+    play.hidden = true;
+    video.controls = true;
+  }
+  showPoster();
+  video.addEventListener('playing', showControls);
+  play.addEventListener('click', () => {
+    showControls();
+    video.focus({preventScroll: true});
+    video.play().catch(() => { if (!video.error && video.paused) showPoster(); });
+  });
+  video.addEventListener('error', showControls);
+  video.addEventListener('ended', () => {
+    if (!document.fullscreenElement && !video.webkitDisplayingFullscreen) showPoster();
+  });
+  // A browser may require a gesture for audible playback. Leave the button available.
+  video.muted = false;
+  video.play().catch(() => { if (!video.error && video.paused) showPoster(); });
+})();
