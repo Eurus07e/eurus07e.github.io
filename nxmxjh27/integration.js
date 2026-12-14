@@ -104,7 +104,7 @@
     for (const [cover,film] of films) {
       if (cover === keep) continue;
       for (const [i,item] of film.requests) {
-        if (i === 0 && item.done) continue;
+        if (i < 2 && item.done) continue;
         item.controller.abort();
         film.requests.delete(i);
       }
@@ -116,6 +116,7 @@
     const first = chunks[i][1], last = (chunks[i+1]?.[1] ?? bytes)-1;
     const controller = new AbortController();
     const item = {controller};
+    const started = performance.now();
     requests.set(i,item);
     const timer = setTimeout(() => controller.abort(),15000);
     item.promise = fetch(url, {
@@ -129,6 +130,8 @@
       const data = await response.arrayBuffer();
       if (data.byteLength !== last-first+1) throw Error('Incomplete range');
       item.done = true;
+      const elapsed = (performance.now()-started)/1000;
+      film.rangeSeconds = film.rangeSeconds ? .65*film.rangeSeconds+.35*elapsed : elapsed;
       return data;
     }).catch(error => {
       if (requests.get(i) === item) requests.delete(i);
@@ -141,10 +144,25 @@
       if (document.hidden || dialog.open || navigator.connection?.saveData) return;
       const film = films.get(cover);
       readChunk(film,0).catch(() => {});
-      if (extra) readChunk(film,1).catch(() => {});
+      if (extra) {
+        readChunk(film,1).catch(() => {});
+        readChunk(film,2).catch(() => {});
+      }
     };
     const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) if (entry.isIntersecting) warm(entry.target);
+      for (const {target,isIntersecting} of entries) {
+        const film = films.get(target);
+        clearTimeout(film.timer);
+        if (!isIntersecting) continue;
+        warm(target);
+        // Give the poster and opening GOP priority. For a lingering viewer,
+        // overlap the second request with the first to avoid a stall at 2s.
+        film.timer = setTimeout(() => {
+          if (!document.hidden && !dialog.open && !navigator.connection?.saveData) {
+            readChunk(film,1).catch(() => {});
+          }
+        },650);
+      }
     });
     for (const cover of covers) {
       films.set(cover,{...JSON.parse(cover.dataset.index),url:cover.dataset.stream,requests:new Map()});
@@ -164,7 +182,8 @@
     const duration = Number(cover.dataset.duration);
     let buffer, disposed = false, busy = false, next = 0;
     const appended = new Set();
-    // Pump in order, with up to three ranges in flight. Limit lookahead on pause.
+    // Feed the decoder in order. Keep more requests in flight only when
+    // recent downloads are slow relative to the remaining playable buffer.
     function pump() {
       if (disposed || busy || !buffer || buffer.updating || source.readyState === 'closed') return;
       while (appended.has(next)) next++;
@@ -174,18 +193,21 @@
         return;
       }
       if (managed && !source.streaming && appended.size) return;
-      if (chunks[next][0] > video.currentTime + (video.paused ? 5 : 20)) return;
+      const ahead = chunks[next][0] - video.currentTime;
+      if (ahead > (video.paused ? 5 : 20)) return;
+      const target = Math.min(12,Math.max(4,(film.rangeSeconds || 1)*2));
+      const parallel = video.paused ? 1 : ahead<target ? 4 : ahead<target+5 ? 3 : 2;
       const i = next;
       busy = true;
       const current = readChunk(film,i);
-      for (let j=i+1;j<=i+2 && j<chunks.length;j++) {
+      for (let j=i+1;j<i+parallel && j<chunks.length;j++) {
         if (!appended.has(j)) readChunk(film,j).catch(() => {});
       }
       current.then(data => {
         if (disposed) return;
         buffer.appendBuffer(data);
         appended.add(i);
-        if (i) requests.delete(i);
+        if (i >= 2) requests.delete(i);
       }).catch(() => { if (!disposed) fallback(); })
         .finally(() => { busy = false; });
     }
