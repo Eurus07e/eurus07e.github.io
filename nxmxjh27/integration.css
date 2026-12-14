@@ -1,5 +1,5 @@
 .academic-nanxing {
-  --site-font: Georgia, "Songti SC", "Nanxing Song", serif;
+  --site-font: Georgia, "Songti SC", "Nanxing Song", "Nanxing Song Extra", serif;
   --site-ink: #191919;
   --site-muted: #62676d;
   --site-link: #2d5f92;
@@ -430,7 +430,7 @@ html:has(#nx-cinema[open]) { overflow:hidden; scrollbar-gutter:stable; }
 }
 #nx-cinema::backdrop { background:rgb(6 8 13 / 92%); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); }
 #nx-cinema video { display:block; width:100%; height:auto; aspect-ratio:16/9; background:black; border-radius:7px; }
-#nx-cinema button {
+#nx-cinema .nx-close {
   position:absolute; right:-8px; bottom:calc(100% + 4px); width:44px; height:44px;
   display:grid; place-items:center; background:transparent; padding:0; border:0;
   border-radius:50%; color:white; cursor:pointer;
@@ -449,3 +449,14 @@ html:has(#nx-cinema[open]) { overflow:hidden; scrollbar-gutter:stable; }
   .nx-films .nx-cover { font-size:clamp(16px,4.8vw,21px); }
 }
 #nx-cinema[data-pointer] :focus { outline:none; }
+
+#nx-cinema .nx-loading:not([hidden]) {
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  flex-wrap:wrap; align-content:center; gap:12px; background:rgb(0 0 0 / 48%);
+  font:15px/1.5 var(--site-font); color:white; text-align:center;
+}
+.nx-loading span { flex-basis:100%; }
+#nx-cinema .nx-loading :is(button,a) {
+  color:white; border:1px solid #ffffff85; border-radius:22px; font:inherit;
+  background:#10121b69; cursor:pointer; padding:9px 16px; text-decoration:none;
+}

@@ -65,28 +65,75 @@
     start = null;
     video.controls = true;
   }
+  const loading = dialog.querySelector('.nx-loading');
+  const status = loading.querySelector('span');
+  const retry = loading.querySelector('button');
+  const direct = loading.querySelector('a');
+  let hintTimer, slowTimer, attempt = 0;
+  function clearLoading() {
+    clearTimeout(hintTimer);
+    clearTimeout(slowTimer);
+    loading.hidden = true;
+  }
+  function offerRetry(failed) {
+    clearLoading();
+    if (!dialog.open || video.ended) return;
+    status.textContent = failed ? '视频暂时无法播放' : '视频加载中…';
+    retry.textContent = video.src === direct.href ? '重试' : '流畅播放';
+    loading.hidden = retry.hidden = direct.hidden = false;
+  }
+  function waiting() {
+    if (!dialog.open || video.paused || !loading.hidden) return;
+    clearLoading();
+    hintTimer = setTimeout(() => {
+      status.textContent = '视频加载中…';
+      retry.hidden = direct.hidden = true;
+      loading.hidden = false;
+    }, 600);
+    slowTimer = setTimeout(() => offerRetry(false), 4200);
+  }
+  function playSource(url, event, position = 0) {
+    const current = ++attempt;
+    clearLoading();
+    video.controls = false;
+    video.src = url;
+    if (position > 0) video.currentTime = position;
+    start = {x:event.clientX, y:event.clientY, time:performance.now()};
+    video.focus({preventScroll:true});
+    // Stay in the tap handler so iOS retains the user gesture for audible playback.
+    video.play().catch(error => {
+      if (current === attempt && dialog.open && error.name !== 'AbortError') offerRetry(true);
+    });
+    waiting();
+  }
   for (const cover of document.querySelectorAll('.nx-cover')) {
     cover.addEventListener('click', event => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      video.controls = false;
+      const connection = navigator.connection;
+      const slow = connection?.saveData || ['slow-2g','2g','3g'].includes(connection?.effectiveType);
+      const mobile = matchMedia('(max-width: 900px), (pointer: coarse)').matches;
+      direct.href = cover.dataset.lite;
       video.setAttribute('aria-label', cover.textContent.trim());
       video.poster = cover.querySelector('img').src;
-      video.src = cover.href;
       dialog.toggleAttribute('data-pointer', event.detail > 0);
       dialog.showModal();
-      start = {x:event.clientX, y:event.clientY, time:performance.now()};
-      video.focus({preventScroll:true});
-      video.play().catch(error => {
-        if (dialog.open && error.name !== 'AbortError') showControls();
-      });
+      playSource(slow ? direct.href : mobile ? cover.href : cover.dataset.hd, event);
     });
   }
-  dialog.querySelector('button').addEventListener('click', () => dialog.close());
+  retry.addEventListener('click', event => playSource(direct.href, event, video.currentTime));
+  video.addEventListener('waiting', waiting);
+  video.addEventListener('playing', clearLoading);
+  video.addEventListener('timeupdate', () => {
+    if (video.readyState >= 3 && !video.paused && !loading.hidden) clearLoading();
+  });
+  dialog.querySelector('.nx-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => {
     if (event.target === dialog) dialog.close();
   });
   dialog.addEventListener('close', () => {
+    ++attempt;
+    clearLoading();
     start = null;
     video.pause();
     video.removeAttribute('src');
@@ -126,8 +173,9 @@
     video.pause();
   });
   video.addEventListener('pause', () => { if (start && !video.ended) showControls(); });
-  video.addEventListener('error', showControls);
+  video.addEventListener('error', () => offerRetry(true));
   video.addEventListener('ended', () => {
+    clearLoading();
     start = null;
     video.controls = false;
   });

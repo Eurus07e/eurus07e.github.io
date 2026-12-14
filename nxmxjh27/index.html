@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN" class="academic-nanxing"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#19171d"><meta name="nanxing-ai-endpoint" content="https://ai.yxshu.cc/api/nanxing/chat"><title>南星梦想计划</title><link rel="icon" href="/assets/favicon.svg?v=52b506857c22"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=6add1b0675ca"><link rel="stylesheet" href="/site.css?v=ab6ca2dbc4da"><link rel="stylesheet" href="ai.css?v=a6b374755418"><link rel="stylesheet" href="member.css?v=7c58bdf09c28"><link rel="stylesheet" href="integration.css?v=b6f7ee82fd38"><script src="/navigation.js?v=cc9406511733" defer></script><script src="integration.js?v=b6f7ee82fd38" defer></script><script src="preferences.js?v=db44777183c9" defer></script><script src="ai-markdown.js?v=a6b374755418" defer></script><script src="ai.js?v=a6b374755418" defer></script><script src="glass.js?v=d446f405e352" defer></script><script>(()=>{
+<!doctype html><html lang="zh-CN" class="academic-nanxing"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#19171d"><meta name="nanxing-ai-endpoint" content="https://ai.yxshu.cc/api/nanxing/chat"><title>南星梦想计划</title><link rel="icon" href="/assets/favicon.svg?v=52b506857c22"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=6add1b0675ca"><link rel="stylesheet" href="/site.css?v=ab6ca2dbc4da"><link rel="stylesheet" href="ai.css?v=a6b374755418"><link rel="stylesheet" href="member.css?v=4ccd7470adb3"><link rel="stylesheet" href="integration.css?v=b4c7ba866a1f"><script src="/navigation.js?v=cc9406511733" defer></script><script src="integration.js?v=b4c7ba866a1f" defer></script><script src="preferences.js?v=db44777183c9" defer></script><script src="ai-markdown.js?v=a6b374755418" defer></script><script src="ai.js?v=a6b374755418" defer></script><script src="glass.js?v=d446f405e352" defer></script><script>(()=>{
   const nav=performance.getEntriesByType('navigation')[0];
   if(nav?.type!=='reload')return;
   history.scrollRestoration='manual';
@@ -20,19 +20,24 @@
  <label class="nav-preference">仅在页顶显示导航<input type="checkbox" role="switch" id="nav-top-only"><span aria-hidden="true"></span></label>
  </div></div></div><button class="ai-nav-entry" type="button"><i class="nx-glass" aria-hidden="true"></i>AI 助手</button></nav></header><nav class="project-rail" aria-label="Project pages" lang="en"><h2>Project</h2><a href="index.html" aria-current="page">Nanxing</a><a href="work-list/index.html">WorkList</a><a href="faq/index.html">FAQ</a><a href="info/index.html">Resources</a></nav></div><main id="main"><header class="member-title"><h1>南星梦想计划</h1><p>2027 年千名优秀学子回访中学母校活动<span class="subtitle-divider"> · </span><span class="team">江苏省大丰高级中学团队</span></p></header>
 <section class="nx-films" id="film" aria-label="南星影片">
-  <a class="nx-cover" href="film/nanxing-2027.mp4" target="_blank" rel="noopener" aria-haspopup="dialog" aria-label="播放《选择南大的 N 个理由》">
-    <img width="960" height="540" src="film/campus.jpg" alt="">
+  <a class="nx-cover" href="film/nanxing-2027-720.mp4" data-hd="film/nanxing-2027.mp4" data-lite="film/nanxing-2027-480.mp4" target="_blank" rel="noopener" aria-haspopup="dialog" aria-label="播放《选择南大的 N 个理由》">
+    <img width="960" height="540" fetchpriority="high" src="film/campus.webp" alt="">
     <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="20" cy="20" r="19" stroke="currentColor" stroke-width="1.4" fill="#08091230"/><path d="M16 12.5L28 20L16 27.5Z" fill="currentColor"/></svg>
     <span>选择南大的 <i>N</i> 个理由</span>
-  </a><a class="nx-cover" href="film/nanxing.mp4" target="_blank" rel="noopener" aria-haspopup="dialog" aria-label="播放《南星》">
-    <img width="960" height="540" src="film/stars.jpg" alt="">
+  </a><a class="nx-cover" href="film/nanxing-720.mp4" data-hd="film/nanxing.mp4" data-lite="film/nanxing-480.mp4" target="_blank" rel="noopener" aria-haspopup="dialog" aria-label="播放《南星》">
+    <img width="960" height="540" fetchpriority="high" src="film/stars.webp" alt="">
     <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="20" cy="20" r="19" stroke="currentColor" stroke-width="1.4" fill="#08091230"/><path d="M16 12.5L28 20L16 27.5Z" fill="currentColor"/></svg>
     <span>南星</span>
   </a>
 </section>
 <dialog id="nx-cinema" aria-label="影片播放">
-  <button type="button" autofocus aria-label="关闭播放器"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+  <button class="nx-close" type="button" autofocus aria-label="关闭播放器"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
   <video playsinline preload="none" width="1920" height="1080" tabindex="0"></video>
+  <div class="nx-loading" hidden>
+    <span role="status"></span>
+    <button type="button" hidden>流畅播放</button>
+    <a target="_blank" rel="noopener" hidden>直接打开</a>
+  </div>
 </dialog><section id="notification" class="home-section"><h2 lang="en">Notice</h2><div class="article-body"><p>（为了测试 6.3 的实力做了俩低脂小短片）</p>
 </div></section><section id="event-map" class="home-section event-map" aria-labelledby="event-map-title">
     <header><h2 id="event-map-title">Timeline</h2></header>
