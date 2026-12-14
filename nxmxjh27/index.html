@@ -5,10 +5,11 @@
   const size = 512 * 1024;
   const cacheName = 'nx-films-v1';
   const worker = navigator.serviceWorker;
-  let active, retryTimer;
+  let active, retryTimer, saved;
   for (const film of films) {
     film.url = new URL(film.url, document.baseURI).href;
     film.cached = film.url + '?nx=' + film.version;
+    film.inflight = 0;
     film.parts = Array.from({length:Math.ceil(film.bytes / size)}, (_, i) => ({
       start:i * size, end:Math.min((i + 1) * size, film.bytes) - 1,
       key:film.cached + '&part=' + i, failures:0, after:0
@@ -20,7 +21,8 @@
   cache.then(async store => {
     if (!store) return;
     const current = new Set(films.flatMap(f => f.parts.map(p => p.key)));
-    for (const key of await store.keys()) if (!current.has(key.url)) await store.delete(key);
+    saved = new Set((await store.keys()).map(key => key.url));
+    for (const url of saved) if (!current.has(url)) await store.delete(url);
   }).catch(() => {});
 
   async function restore(part) {
@@ -31,8 +33,10 @@
     if (blob.size === part.end - part.start + 1) return blob;
   }
 
-  async function download(film, part) {
-    const {start,end} = part;
+  // Combine consecutive cache misses into one HTTP request. Release each part
+  // as soon as its bytes arrive, even if the connection later drops.
+  async function download(film, group) {
+    const start = group[0].start, end = group[group.length-1].end;
     const controller = new AbortController();
     let timer;
     // Limit idle time, not total transfer time on a slow connection.
@@ -52,52 +56,90 @@
         throw Error('Invalid movie range');
       }
       const reader = response.body.getReader();
-      const chunks = [];
+      let offset = start;
+      let chunks = [];
       while (true) {
         const {done,value} = await reader.read();
         if (done) break;
         reset();
-        chunks.push(value);
+        for (let pos = 0; pos < value.length;) {
+          const part = group[0];
+          if (!part) throw Error('Oversized movie range');
+          const n = Math.min(value.length - pos, part.end + 1 - offset);
+          chunks.push(value.subarray(pos, pos + n));
+          pos += n;
+          offset += n;
+          if (offset > part.end) {
+            const blob = new Blob(chunks);
+            chunks = [];
+            group.shift();
+            cache.then(store => store?.put(part.key, new Response(blob))).catch(() => {});
+            part.resolve(blob);
+          }
+        }
       }
-      const blob = new Blob(chunks);
-      if (blob.size !== end - start + 1) throw Error('Truncated movie range');
-      cache.then(store => store?.put(part.key, new Response(blob))).catch(() => {});
-      return blob;
+      if (group.length) throw Error('Truncated movie range');
     } finally {
       clearTimeout(timer);
+    }
+  }
+
+  async function fill(film, group) {
+    try {
+      const first = group[0];
+      const hit = await Promise.race([
+        restore(first).catch(() => null),
+        new Promise(resolve => setTimeout(resolve, 1000, null))
+      ]);
+      if (hit) group.shift().resolve(hit);
+      if (!group.length) return;
+      try {
+        await download(film, group);
+      } catch (error) {
+        if (!group.length || active !== film || !navigator.onLine || error.name === 'AbortError') throw error;
+        await new Promise(resolve => setTimeout(resolve, 300));
+        await download(film, group);
+      }
+    } catch (error) {
+      for (const part of group) part.reject(error);
+    } finally {
+      film.inflight--;
+      // Let the pending promises clear before selecting the next range.
+      queueMicrotask(schedule);
     }
   }
 
   function read(film, part) {
     if (part.blob) return Promise.resolve(part.blob);
     if (part.pending) return part.pending;
-    const hit = Promise.race([
-      restore(part).catch(() => null),
-      new Promise(resolve => setTimeout(resolve, 1000, null))
-    ]);
-    part.pending = hit.then(async blob => {
-      if (blob) return blob;
-      try {
-        return await download(film, part);
-      } catch (error) {
-        // A single transient 5xx or short read must not break an open MP4 stream.
-        if (active !== film || !navigator.onLine || error.name === 'AbortError') throw error;
-        await new Promise(resolve => setTimeout(resolve, 300));
-        return download(film, part);
+    const group = [part];
+    // Keep the first request small. Do not bridge a previously saved range.
+    if (saved && part.start && !saved.has(part.key) && !part.failures) {
+      const index = part.start / size;
+      for (const next of film.parts.slice(index+1, index+6)) {
+        if (next.pending || next.blob || next.failures || saved.has(next.key)) break;
+        group.push(next);
       }
-    }).then(blob => {
-      part.blob = blob;
-      if (film.parts.every(p => p.blob)) {
-        film.blob = new Blob(film.parts.map(p => p.blob), {type:'video/mp4'});
-      }
-      return blob;
-    }).catch(error => {
-      part.after = Date.now() + Math.min(30000, 600 * 2 ** Math.min(part.failures++, 6));
-      throw error;
-    }).finally(() => {
-      part.pending = null;
-      schedule();
-    });
+    }
+    for (const piece of group) {
+      piece.pending = new Promise((resolve,reject) => {
+        piece.resolve = blob => {
+          piece.blob = blob;
+          if (film.parts.every(p => p.blob)) {
+            film.blob = new Blob(film.parts.map(p => p.blob), {type:'video/mp4'});
+          }
+          resolve(blob);
+        };
+        piece.reject = error => {
+          piece.after = Date.now() + Math.min(30000, 600 * 2 ** Math.min(piece.failures++, 6));
+          reject(error);
+        };
+      }).finally(() => { piece.pending = piece.resolve = piece.reject = null; });
+      // The decoder may only ask for the first part of a speculative batch.
+      piece.pending.catch(() => {});
+    }
+    film.inflight++;
+    fill(film,group);
     return part.pending;
   }
 
@@ -112,8 +154,8 @@
     for (const film of films) {
       if (film.blob || (priority && film !== active) || film.direct) continue;
       if (navigator.connection?.saveData && film !== active) continue;
-      const lanes = priority ? (film.parts[0].blob ? 3 : 2) : 1;
-      let slots = lanes - film.parts.filter(p => p.pending).length;
+      const lanes = priority && film.parts[0].blob ? 2 : 1;
+      let slots = lanes - film.inflight;
       for (let i = 0; i < film.parts.length; i++) {
         const part = film.parts[((film.cursor || 0) + i) % film.parts.length];
         if (slots <= 0) break;
@@ -122,7 +164,7 @@
           wake = Math.min(wake, part.after);
           break;
         }
-        read(film, part).catch(() => {});
+        read(film, part);
         slots--;
       }
     }
