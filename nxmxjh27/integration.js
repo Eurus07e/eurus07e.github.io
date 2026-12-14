@@ -79,7 +79,7 @@
     clearLoading();
     if (!dialog.open || video.ended) return;
     status.textContent = failed ? '视频暂时无法播放' : '视频加载中…';
-    retry.textContent = video.src === direct.href ? '重试' : '流畅播放';
+    retry.textContent = failed ? '重试' : '重新加载';
     loading.hidden = retry.hidden = direct.hidden = false;
   }
   function waiting() {
@@ -92,36 +92,186 @@
     }, 600);
     slowTimer = setTimeout(() => offerRetry(false), 4200);
   }
-  function playSource(url, event, position = 0) {
+  // Request original, independently decodable GOPs. Nothing calls play() before a gesture.
+  const mime = 'video/mp4; codecs="avc1.640028, mp4a.40.2"';
+  const Source = [window.MediaSource, window.ManagedMediaSource]
+    .find(type => type?.isTypeSupported(mime));
+  const covers = [...document.querySelectorAll('.nx-cover')];
+  const films = new Map();
+  let release = () => {};
+  let activeCover;
+  function cancelExcept(keep) {
+    for (const [cover,film] of films) {
+      if (cover === keep) continue;
+      for (const [i,item] of film.requests) {
+        if (i === 0 && item.done) continue;
+        item.controller.abort();
+        film.requests.delete(i);
+      }
+    }
+  }
+  function readChunk(film,i) {
+    const {requests,chunks,bytes,url} = film;
+    if (requests.has(i)) return requests.get(i).promise;
+    const first = chunks[i][1], last = (chunks[i+1]?.[1] ?? bytes)-1;
+    const controller = new AbortController();
+    const item = {controller};
+    requests.set(i,item);
+    const timer = setTimeout(() => controller.abort(),15000);
+    item.promise = fetch(url, {
+      headers:{Range:'bytes='+first+'-'+last}, signal:controller.signal,
+      priority:dialog.open?'high':'low'
+    }).then(async response => {
+      if (response.status !== 206 || response.headers.get('Content-Range') !== 'bytes '+first+'-'+last+'/'+bytes) {
+        controller.abort();
+        throw Error('Range unavailable');
+      }
+      const data = await response.arrayBuffer();
+      if (data.byteLength !== last-first+1) throw Error('Incomplete range');
+      item.done = true;
+      return data;
+    }).catch(error => {
+      if (requests.get(i) === item) requests.delete(i);
+      throw error;
+    }).finally(() => clearTimeout(timer));
+    return item.promise;
+  }
+  if (Source && window.IntersectionObserver && location.protocol !== 'file:') {
+    const warm = (cover,extra=false) => {
+      if (document.hidden || dialog.open || navigator.connection?.saveData) return;
+      const film = films.get(cover);
+      readChunk(film,0).catch(() => {});
+      if (extra) readChunk(film,1).catch(() => {});
+    };
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) if (entry.isIntersecting) warm(entry.target);
+    });
+    for (const cover of covers) {
+      films.set(cover,{...JSON.parse(cover.dataset.index),url:cover.dataset.stream,requests:new Map()});
+      cover.addEventListener('pointerenter',e => { if (e.pointerType==='mouse') warm(cover,true); });
+      cover.addEventListener('focus',() => { if (cover.matches(':focus-visible')) warm(cover,true); });
+      observer.observe(cover);
+    }
+    window.addEventListener('pagehide',() => cancelExcept(null));
+  }
+
+  function attachStream(cover,fallback) {
+    const film = films.get(cover);
+    const {chunks,requests} = film;
+    const source = new Source();
+    const url = URL.createObjectURL(source);
+    const managed = Source === window.ManagedMediaSource;
+    const duration = Number(cover.dataset.duration);
+    let buffer, disposed = false, busy = false, next = 0;
+    const appended = new Set();
+    // Pump in order, with up to three ranges in flight. Limit lookahead on pause.
+    function pump() {
+      if (disposed || busy || !buffer || buffer.updating || source.readyState === 'closed') return;
+      while (appended.has(next)) next++;
+      // Signal EOS even after a forward seek skipped earlier ranges.
+      if (next === chunks.length) {
+        if (source.readyState === 'open') source.endOfStream();
+        return;
+      }
+      if (managed && !source.streaming && appended.size) return;
+      if (chunks[next][0] > video.currentTime + (video.paused ? 5 : 20)) return;
+      const i = next;
+      busy = true;
+      const current = readChunk(film,i);
+      for (let j=i+1;j<=i+2 && j<chunks.length;j++) {
+        if (!appended.has(j)) readChunk(film,j).catch(() => {});
+      }
+      current.then(data => {
+        if (disposed) return;
+        buffer.appendBuffer(data);
+        appended.add(i);
+        if (i) requests.delete(i);
+      }).catch(() => { if (!disposed) fallback(); })
+        .finally(() => { busy = false; });
+    }
+    function seek() {
+      // ManagedMediaSource can evict old frames independently of the app.
+      if (buffer && managed) {
+        const ranges = buffer.buffered;
+        for (const i of appended) {
+          const center = (chunks[i][0] + (chunks[i+1]?.[0] ?? duration))/2;
+          let present = false;
+          for (let j=0; j<ranges.length; j++) {
+            if (ranges.start(j)<=center && center<ranges.end(j)) present = true;
+          }
+          if (!present) appended.delete(i);
+        }
+      }
+      // Include the preceding GOP as audio frames can straddle a keyframe.
+      next = 0;
+      while (next+2 < chunks.length && chunks[next+2][0] <= video.currentTime) next++;
+      pump();
+    }
+    release = () => {
+      disposed = true;
+      video.removeEventListener('timeupdate',pump);
+      video.removeEventListener('play',pump);
+      video.removeEventListener('seeking',seek);
+      source.removeEventListener('startstreaming',pump);
+      buffer?.removeEventListener('updateend',pump);
+      URL.revokeObjectURL(url);
+      video.disableRemotePlayback = false;
+      release = () => {};
+    };
+    source.addEventListener('sourceopen',() => {
+      if (disposed) return;
+      try {
+        buffer = source.addSourceBuffer(mime);
+        source.duration = duration;
+        buffer.addEventListener('updateend',pump);
+        buffer.addEventListener('error',() => { if (!disposed) fallback(); });
+        pump();
+      } catch { fallback(); }
+    },{once:true});
+    if (managed) {
+      video.disableRemotePlayback = true;
+      source.addEventListener('startstreaming',pump);
+    }
+    video.addEventListener('timeupdate',pump);
+    video.addEventListener('play',pump);
+    video.addEventListener('seeking',seek);
+    video.src = url;
+  }
+  function playSource(cover, event, stream = false, position = 0) {
     const current = ++attempt;
     clearLoading();
+    release();
+    cancelExcept(stream ? cover : null);
     video.controls = false;
-    video.src = url;
-    if (position > 0) video.currentTime = position;
+    if (stream && films.has(cover)) {
+      attachStream(cover, () => {
+        if (current === attempt && dialog.open) playSource(cover,event,false,video.currentTime);
+      });
+    } else {
+      video.src = cover.href;
+      if (position > 0) video.currentTime = position;
+    }
     start = {x:event.clientX, y:event.clientY, time:performance.now()};
     video.focus({preventScroll:true});
-    // Stay in the tap handler so iOS retains the user gesture for audible playback.
     video.play().catch(error => {
       if (current === attempt && dialog.open && error.name !== 'AbortError') offerRetry(true);
     });
     waiting();
   }
-  for (const cover of document.querySelectorAll('.nx-cover')) {
+  for (const cover of covers) {
     cover.addEventListener('click', event => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      const connection = navigator.connection;
-      const slow = connection?.saveData || ['slow-2g','2g','3g'].includes(connection?.effectiveType);
-      const mobile = matchMedia('(max-width: 900px), (pointer: coarse)').matches;
-      direct.href = cover.dataset.lite;
+      activeCover = cover;
+      direct.href = cover.href;
       video.setAttribute('aria-label', cover.textContent.trim());
       video.poster = cover.querySelector('img').src;
       dialog.toggleAttribute('data-pointer', event.detail > 0);
       dialog.showModal();
-      playSource(slow ? direct.href : mobile ? cover.href : cover.dataset.hd, event);
+      playSource(cover,event,true);
     });
   }
-  retry.addEventListener('click', event => playSource(direct.href, event, video.currentTime));
+  retry.addEventListener('click', event => playSource(activeCover,event,false,video.currentTime));
   video.addEventListener('waiting', waiting);
   video.addEventListener('playing', clearLoading);
   video.addEventListener('timeupdate', () => {
@@ -133,6 +283,8 @@
   });
   dialog.addEventListener('close', () => {
     ++attempt;
+    release();
+    cancelExcept(null);
     clearLoading();
     start = null;
     video.pause();
