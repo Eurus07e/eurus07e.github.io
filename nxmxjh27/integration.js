@@ -58,21 +58,57 @@
   const video = document.querySelector('.project-film video');
   const play = document.querySelector('.project-film .film-play');
   if (!video || !play) return;
+  let start;
   function showPoster() {
+    start = null;
     video.controls = false;
+    video.removeAttribute('tabindex');
     play.hidden = false;
   }
   function showControls() {
+    start = null;
     play.hidden = true;
     video.controls = true;
   }
   showPoster();
-  video.addEventListener('playing', showControls);
-  play.addEventListener('click', () => {
-    showControls();
+  play.addEventListener('click', event => {
+    // Keep the opening frame clear until a second, deliberate interaction.
+    start = {x: event.clientX, y: event.clientY, time: performance.now()};
+    play.hidden = true;
+    video.tabIndex = 0;
     video.focus({preventScroll: true});
     video.play().catch(() => { if (!video.error && video.paused) showPoster(); });
   });
+  video.addEventListener('pointermove', event => {
+    if (!start || event.pointerType !== 'mouse' || performance.now() - start.time < 350) return;
+    if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) showControls();
+  });
+  video.addEventListener('click', event => {
+    if (!start) return;
+    event.preventDefault();
+    showControls();
+  });
+  video.addEventListener('keydown', event => {
+    if (!start) return;
+    if (event.key === ' ') {
+      // Chrome toggles native playback on Space release. Handle this first
+      // press before handing subsequent keyboard events to native controls.
+      event.preventDefault();
+      return;
+    }
+    showControls();
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      video.pause();
+    }
+  });
+  video.addEventListener('keyup', event => {
+    if (!start || event.key !== ' ') return;
+    event.preventDefault();
+    showControls();
+    video.pause();
+  });
+  video.addEventListener('pause', () => { if (start && !video.ended) showControls(); });
   video.addEventListener('error', showControls);
   video.addEventListener('ended', () => {
     if (!document.fullscreenElement && !video.webkitDisplayingFullscreen) showPoster();

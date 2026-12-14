@@ -442,7 +442,7 @@
   font: 500 clamp(17px, 3.5vw, 30px)/1.4 var(--site-font);
   letter-spacing: .035em;
 }
-.project-film .film-play > * { position: relative; top: 32%; }
+.project-film .film-play > * { position: relative; top: min(38%, calc(50% - 30px)); }
 .project-film .film-play svg { width: clamp(32px, 6vw, 48px); height: auto; flex: none; }
 .project-film .film-play time { margin-left: auto; font: 500 clamp(11px, 1.7vw, 15px)/1.2 system-ui; font-variant-numeric: tabular-nums; }
 .project-film .film-play:focus-visible { outline: 2px solid #fff; outline-offset: -5px; }
